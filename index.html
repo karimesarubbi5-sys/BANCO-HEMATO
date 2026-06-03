@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Banco de Exámenes · Hematología</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Muda:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bone: #F5F0E8;
+    --ink: #111111;
+    --burgundy: #6B1A2A;
+    --burgundy-light: #8B2A3E;
+    --tobacco: #C4A882;
+    --tobacco-light: #D4BFA0;
+    --correct: #2D6A4F;
+    --correct-bg: #D8F3DC;
+    --wrong: #7B1E1E;
+    --wrong-bg: #FFE5E5;
+    --neutral: #E8E2D9;
+    --shadow: rgba(17,17,17,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Lato', sans-serif;
+    background: var(--ink);
+    color: var(--bone);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--ink);
+    border-bottom: 1px solid var(--burgundy);
+    padding: 2rem 2.5rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .header-left h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    font-weight: 700;
+    color: var(--bone);
+    letter-spacing: 0.02em;
+    line-height: 1;
+  }
+
+  .header-left .subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--tobacco);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 0.3rem;
+  }
+
+  .score-board {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .score-item {
+    text-align: center;
+  }
+
+  .score-item .val {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .score-item .lbl {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--tobacco);
+    margin-top: 0.15rem;
+  }
+
+  .score-item.correct .val { color: #5CB88A; }
+  .score-item.wrong .val { color: #E07070; }
+  .score-item.total .val { color: var(--tobacco); }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap {
+    background: rgba(255,255,255,0.08);
+    height: 3px;
+    width: 100%;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--burgundy), var(--tobacco));
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* FILTERS */
+  .filters {
+    padding: 1.2rem 2.5rem;
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .filter-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--tobacco);
+    margin-right: 0.4rem;
+  }
+
+  .filter-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: transparent;
+    color: var(--bone);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+
+  .filter-btn:hover { border-color: var(--tobacco); color: var(--tobacco); }
+  .filter-btn.active { background: var(--burgundy); border-color: var(--burgundy); color: var(--bone); }
+
+  .btn-reset {
+    margin-left: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.35rem 1rem;
+    border: 1px solid var(--burgundy);
+    background: transparent;
+    color: var(--tobacco);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+
+  .btn-reset:hover { background: var(--burgundy); color: var(--bone); }
+
+  /* MAIN */
+  .main {
+    padding: 2rem 2.5rem 4rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 4px;
+    margin-bottom: 1.8rem;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .question-card.answered-correct { border-color: rgba(45,106,79,0.5); }
+  .question-card.answered-wrong { border-color: rgba(176,32,32,0.4); }
+
+  .question-header {
+    padding: 1.2rem 1.5rem 0.8rem;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .q-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--tobacco);
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding-top: 0.15rem;
+  }
+
+  .q-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.55rem;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+
+  .tag-2024 { background: rgba(107,26,42,0.4); color: #E8A0AB; border: 1px solid rgba(107,26,42,0.6); }
+  .tag-2026 { background: rgba(196,168,130,0.2); color: var(--tobacco); border: 1px solid rgba(196,168,130,0.3); }
+  .tag-banco { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.1); }
+
+  .q-text {
+    padding: 0 1.5rem 1rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--bone);
+    font-weight: 400;
+  }
+
+  .case-box {
+    margin: 0 1.5rem 0.8rem;
+    padding: 0.9rem 1.1rem;
+    background: rgba(196,168,130,0.07);
+    border-left: 2px solid var(--tobacco);
+    font-size: 0.85rem;
+    line-height: 1.65;
+    color: rgba(245,240,232,0.8);
+    font-style: italic;
+    border-radius: 0 2px 2px 0;
+  }
+
+  /* OPTIONS */
+  .options {
+    padding: 0 1.5rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .option-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+    padding: 0.75rem 1rem;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 3px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--bone);
+    font-family: 'Lato', sans-serif;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    transition: all 0.18s;
+    width: 100%;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    background: rgba(196,168,130,0.1);
+    border-color: var(--tobacco);
+    transform: translateX(2px);
+  }
+
+  .option-btn:disabled { cursor: default; }
+
+  .option-btn.correct {
+    background: rgba(45,106,79,0.18);
+    border-color: #2D6A4F;
+    color: #A3D9B8;
+  }
+
+  .option-btn.wrong {
+    background: rgba(123,30,30,0.2);
+    border-color: #E07070;
+    color: #F0A0A0;
+  }
+
+  .option-btn.neutral-disabled {
+    opacity: 0.45;
+  }
+
+  .opt-letter {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 500;
+    min-width: 1.2rem;
+    padding-top: 0.1rem;
+    color: var(--tobacco);
+    text-transform: uppercase;
+  }
+
+  .option-btn.correct .opt-letter { color: #5CB88A; }
+  .option-btn.wrong .opt-letter { color: #E07070; }
+
+  /* FEEDBACK */
+  .feedback {
+    margin: 0 1.5rem 1.2rem;
+    padding: 1rem 1.2rem;
+    border-radius: 3px;
+    font-size: 0.86rem;
+    line-height: 1.65;
+    display: none;
+    animation: fadeSlideIn 0.3s ease;
+  }
+
+  .feedback.show { display: block; }
+
+  .feedback.correct-fb {
+    background: rgba(45,106,79,0.12);
+    border: 1px solid rgba(45,106,79,0.4);
+    color: #C5F0D0;
+  }
+
+  .feedback.wrong-fb {
+    background: rgba(123,30,30,0.12);
+    border: 1px solid rgba(123,30,30,0.4);
+    color: #F5C5C5;
+  }
+
+  .feedback-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+
+  .correct-fb .feedback-title { color: #5CB88A; }
+  .wrong-fb .feedback-title { color: #E07070; }
+
+  .feedback-correct-ans {
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+    color: var(--bone);
+    font-size: 0.88rem;
+  }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: rgba(245,240,232,0.3);
+  }
+
+  .empty-state .big { font-family: 'Playfair Display', serif; font-size: 3rem; }
+  .empty-state p { font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 0.8rem; }
+
+  /* SUMMARY BAR */
+  .summary {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(17,17,17,0.95);
+    border-top: 1px solid var(--burgundy);
+    padding: 0.8rem 2.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    backdrop-filter: blur(8px);
+    z-index: 99;
+  }
+
+  .summary-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--tobacco);
+  }
+
+  .summary-bar-wrap {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .summary-bar-correct {
+    height: 100%;
+    background: #2D6A4F;
+    transition: width 0.4s;
+    border-radius: 2px;
+  }
+
+  .pct-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--bone);
+    min-width: 3.5rem;
+    text-align: right;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--ink); }
+  ::-webkit-scrollbar-thumb { background: var(--burgundy); border-radius: 2px; }
+
+  @media (max-width: 600px) {
+    .header { padding: 1.2rem 1.2rem 1rem; flex-wrap: wrap; }
+    .filters { padding: 0.8rem 1.2rem; }
+    .main { padding: 1.2rem 1.2rem 5rem; }
+    .question-header, .options, .feedback, .q-text, .case-box { padding-left: 1rem; padding-right: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Hematología</h1>
+    <div class="subtitle">Bisturí · Café · Buen Gusto — Banco de Exámenes</div>
+  </div>
+  <div class="score-board">
+    <div class="score-item correct">
+      <div class="val" id="score-correct">0</div>
+      <div class="lbl">Correctas</div>
+    </div>
+    <div class="score-item wrong">
+      <div class="val" id="score-wrong">0</div>
+      <div class="lbl">Incorrectas</div>
+    </div>
+    <div class="score-item total">
+      <div class="val" id="score-total">0</div>
+      <div class="lbl">Respondidas</div>
+    </div>
+  </div>
+</div>
+<div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill"></div></div>
+
+<div class="filters">
+  <span class="filter-label">Filtrar por:</span>
+  <button class="filter-btn active" onclick="setFilter('all')">Todas</button>
+  <button class="filter-btn" onclick="setFilter('2024')">Ordinario 2024</button>
+  <button class="filter-btn" onclick="setFilter('2026')">Ordinario 2026</button>
+  <button class="filter-btn" onclick="setFilter('banco')">Banco General</button>
+  <button class="filter-btn" onclick="setFilter('unanswered')">Sin responder</button>
+  <button class="filter-btn" onclick="setFilter('wrong')">Incorrectas</button>
+  <button class="btn-reset" onclick="resetAll()">↺ Reiniciar todo</button>
+</div>
+
+<div class="main" id="questions-container"></div>
+
+<div class="summary">
+  <span class="summary-text" id="summary-label">0 / 0 respondidas</span>
+  <div class="summary-bar-wrap"><div class="summary-bar-correct" id="summary-bar" style="width:0%"></div></div>
+  <span class="pct-text" id="pct-text">—</span>
+</div>
+
+<script>
+const QUESTIONS = [
+  // ============ ORDINARIO 2024 ============
+  {
+    id: 1, source: "2024",
+    case: "Paciente femenina de 62 años, dolor lumbar 6 meses, palidez. Labs: Hb 9, VCM 92, leucocitos y plaquetas normales, creatinina 1.8, proteínas totales 8g/dL, albúmina 2g, globulinas 6g, ácido úrico 8mg/dL, Ca 11.5.",
+    question: "¿Cuál es el siguiente paso para la evaluación diagnóstica?",
+    options: ["Aspirado de médula ósea", "Electroforesis de proteínas en suero y estudio de imagen de columna", "Biopsia de ganglio linfático", "Citometría de flujo"],
+    answer: 1,
+    feedback: "La inversión albúmina/globulina (albúmina 2, globulinas 6) con hipercalcemia, creatinina elevada y dolor óseo orienta fuertemente hacia Mieloma Múltiple. El paso obligado es la electroforesis de proteínas para buscar la gammapatía monoclonal (pico M), junto con imagen de columna para detectar lesiones líticas. El aspirado de médula ósea vendría después para confirmar >10% de células plasmáticas."
+  },
+  {
+    id: 2, source: "2024",
+    case: "Misma paciente del caso anterior (Mieloma Múltiple probable).",
+    question: "¿Cuál puede ser causa de elevación de la creatinina en esta paciente?",
+    options: ["Amiloidosis renal secundaria", "Precipitación de cadenas ligeras", "Hiperuricemia obstructiva", "Hipercalcemia directa únicamente"],
+    answer: 1,
+    feedback: "En el Mieloma Múltiple, el daño renal tiene múltiples mecanismos: precipitación de cadenas ligeras (proteína de Bence Jones) en los túbulos renales (nefropatía por cilindros), depósito de amiloide, hipercalcemia e hiperviscosidad. La causa más directa y característica es la precipitación de cadenas ligeras en los túbulos — generan cilindros obstructivos que destruyen el epitelio tubular."
+  },
+  {
+    id: 3, source: "2024",
+    case: "Misma paciente. Albúmina 2g/dL, globulinas 6g/dL.",
+    question: "Con relación a la inversión de la relación albúmina-globulina, señale lo correcto:",
+    options: ["Es un hallazgo normal en adultos mayores", "Indica infección bacteriana activa siempre", "Es una indicación para realizar electroforesis de proteínas", "Solo se observa en cirrosis hepática"],
+    answer: 2,
+    feedback: "Lo normal es que la albúmina supere a las globulinas (relación A/G >1). Cuando se invierte — globulinas superan a la albúmina — hay que buscar una gammapatía monoclonal mediante electroforesis de proteínas. En el Mieloma Múltiple, los plasmocitos neoplásicos producen masivamente una sola inmunoglobulina (paraproteína), elevando las globulinas y generando el pico M en la electroforesis."
+  },
+  {
+    id: 4, source: "2024",
+    case: "Masculino de 71 años, aumento de volumen del cuello 3 meses. EF: adenomegalias cervicales, axilares e inguinales bilaterales (mayor 2.5cm, no dolorosa), esplenomegalia grado 1. Labs: Hb 12, leucocitos 77,000, neutrófilos 2000, linfocitos 74,000, plaquetas 141,000. Frotis: células mononucleares pequeñas, núcleo redondo, cromatina compacta, escaso citoplasma.",
+    question: "¿Cuál diagnóstico diferencial es el más probable?",
+    options: ["Linfoma de Hodgkin", "Leucemia linfocítica crónica", "Leucemia linfoblástica aguda", "Mononucleosis infecciosa"],
+    answer: 1,
+    feedback: "El patrón clásico de LLC: paciente adulto mayor, adenomegalias indoloras bilaterales, esplenomegalia, linfocitosis masiva (74,000 linfocitos absolutos) con morfología de linfocitos B maduros pequeños de cromatina compacta. La LLA es en niños/jóvenes y tiene blastos. La mononucleosis es aguda y autolimitada. El linfoma de Hodgkin suele tener BH normal y adenopatías más características."
+  },
+  {
+    id: 5, source: "2024",
+    case: "Mismo paciente con sospecha de LLC.",
+    question: "¿Qué examen solicitaría para confirmar el diagnóstico?",
+    options: ["Biopsia de ganglio linfático", "Aspirado de médula ósea", "Citometría de flujo para inmunofenotipo", "PCR para BCR-ABL"],
+    answer: 2,
+    feedback: "El diagnóstico de LLC requiere demostrar >5,000/μL de linfocitos B clonales en sangre periférica con inmunofenotipo característico: CD5+, CD19+, CD23+ (con CD20 e IgM débiles). La citometría de flujo es el estudio de elección porque identifica exactamente estos marcadores y permite diferenciarlo de otros linfomas y leucemias. El BCR-ABL es para LMC, no LLC."
+  },
+  {
+    id: 6, source: "2024",
+    case: "LLC confirmada por citometría de flujo.",
+    question: "¿Cuál condición es indicación para iniciar tratamiento?",
+    options: ["Linfocitosis >5,000 en sangre periférica", "Adenomegalia voluminosa (>10 cm)", "Edad mayor de 60 años", "Diagnóstico reciente de LLC"],
+    answer: 1,
+    feedback: "En LLC, no se trata solo por tener el diagnóstico — es una enfermedad de evolución lenta. Los criterios para iniciar tratamiento incluyen: síntomas B (fiebre, sudoración, pérdida de peso), adenomegalia >10 cm o progresiva, esplenomegalia progresiva, Hb <10g/dL, plaquetas <100,000, linfocitosis progresiva, o citopenias autoinmunes. Solo una linfocitosis estable NO justifica tratar."
+  },
+  {
+    id: 7, source: "2024",
+    question: "¿Cuál conjunto de datos sugiere diagnóstico de Mieloma Múltiple?",
+    options: ["Dolor óseo, anemia microcítica, hipocalcemia y globulinas disminuidas", "Dolor óseo, anemia normocítica, hipercalcemia y globulinas aumentadas", "Fiebre, adenomegalias, leucocitosis y VCM elevado", "Fatiga, ictericia, esplenomegalia y Coombs positivo"],
+    answer: 1,
+    feedback: "La tétrada clásica del Mieloma Múltiple es CRAB: hyperCalcemia, Renal failure (falla renal), Anemia (normocítica normocrómica), Bone lesions (lesiones óseas/dolor óseo). Las globulinas aumentadas reflejan la paraproteína producida por los plasmocitos neoplásicos. Nada de esto encaja con anemia hemolítica (Coombs+) ni con linfoma (adenomegalias prominentes)."
+  },
+  {
+    id: 8, source: "2024",
+    question: "¿Cuál es un indicador de enfermedad en estadio avanzado en leucemia linfocítica crónica?",
+    options: ["Linfocitosis de 6,000/μL", "Adenomegalias cervicales pequeñas", "Hb de 8 g/dL", "Creatinina de 1.2 mg/dL"],
+    answer: 2,
+    feedback: "En la estadificación de LLC (Rai/Binet), la Hb <10g/dL indica anemia, que es criterio de estadio avanzado y es indicación de iniciar tratamiento. Refleja que la infiltración de médula ósea por linfocitos neoplásicos ya está comprometiendo la eritropoyesis normal. Una linfocitosis leve o adenomegalias pequeñas son estadios tempranos."
+  },
+  {
+    id: 9, source: "2024",
+    case: "Masculino de 16 años, cuadro sugestivo de apendicitis. Estudios prequirúrgicos: TTP 60 seg (prolongado), TP normal. Muestra obtenida correctamente por punción venosa.",
+    question: "¿Qué estudio debe realizar para iniciar la evaluación diagnóstica?",
+    options: ["Cuantificación directa de factor VIII", "Tiempo de sangrado de Ivy", "Prueba de tiempos corregidos", "Electroforesis de proteínas"],
+    answer: 2,
+    feedback: "Ante un TTP prolongado con TP normal, hay un defecto en la vía intrínseca de la coagulación. La prueba de tiempos corregidos mezcla el plasma del paciente con plasma normal (que tiene todos los factores). Si se corrige, falta un factor (Hemofilia A o B). Si no se corrige, hay un inhibidor. Este es el primer paso para orientar el diagnóstico antes de cuantificar factores específicos."
+  },
+  {
+    id: 10, source: "2024",
+    case: "Mismo paciente. Después de estudios de coagulación se determina Hemofilia B.",
+    question: "¿Qué conducta debe seguir?",
+    options: ["Suspender la cirugía indefinidamente", "Aplicar factor IX y realizar la cirugía", "Transfundir plaquetas y operar", "Aplicar plasma fresco congelado y esperar 72 horas"],
+    answer: 1,
+    feedback: "La Hemofilia B es deficiencia de Factor IX. El manejo perioperatorio consiste en reponer el factor deficiente (factor IX concentrado) para llevar la actividad a niveles hemostáticos (>50% para cirugía mayor), y luego proceder con la intervención. La apendicitis no se puede postponer indefinidamente. Las plaquetas no resuelven un defecto de coagulación plasmática."
+  },
+  {
+    id: 11, source: "2024",
+    case: "Mismo paciente. Tiene dos hermanos con Hemofilia B y madre portadora.",
+    question: "¿Cuál es la probabilidad de que este niño tenga Hemofilia B?",
+    options: ["100%", "75%", "25%", "50%"],
+    answer: 3,
+    feedback: "La Hemofilia es recesiva ligada al X. La madre portadora tiene un alelo X normal y uno con la mutación (X^H). El padre es sano. Los hijos varones reciben el cromosoma Y del padre y un X de la madre — 50% recibirán el X mutado y serán hemofílicos, 50% recibirán el X normal y serán sanos. Las hijas tienen 50% de ser portadoras, ninguna será enferma (si el padre es sano)."
+  },
+  {
+    id: 12, source: "2024",
+    case: "Masculino de 17 años, equimosis y petequias en cara y tronco, ganglios occipitales y submandibulares pequeños, móviles, dolorosos. BH: Hb 11.9, leucocitos 7,250, diferencial normal, plaquetas 15,000.",
+    question: "¿Cuál es el diagnóstico más probable?",
+    options: ["Leucemia linfoblástica aguda", "Púrpura de Henoch-Schönlein", "Trombocitopenia inmune primaria", "Coagulación intravascular diseminada"],
+    answer: 2,
+    feedback: "Trombocitopenia inmune primaria (PTI): trombocitopenia severa aislada (15,000 plaquetas) sin afección de otras líneas celulares (Hb y leucocitos normales), en adolescente, con síndrome purpúrico clásico. Los ganglios pequeños, móviles y dolorosos son reactivos — no neoplásicos. En LLA habría blastos y pancitopenia. En CID habría coagulopatía franca con enfermedad de base."
+  },
+  {
+    id: 13, source: "2024",
+    case: "Mismo paciente con PTI confirmada.",
+    question: "¿Cuál es el tratamiento de primera elección?",
+    options: ["Transfusión de plaquetas", "Esplenectomía inmediata", "Esteroides", "Rituximab"],
+    answer: 2,
+    feedback: "En PTI, los esteroides (prednisona o metilprednisolona) son primera línea: disminuyen la destrucción plaquetaria mediada por anticuerpos, reducen la fagocitosis en bazo y modulan la producción de anticuerpos antiplaquetarios. La transfusión de plaquetas está contraindicada porque los anticuerpos destruirán las plaquetas transfundidas también. La esplenectomía es para casos refractarios a múltiples líneas."
+  },
+  {
+    id: 14, source: "2024",
+    question: "Con relación a la Trombocitopenia inmune primaria, señale la aseveración correcta:",
+    options: ["Siempre requiere esplenectomía para resolverse", "El 90% o más de los casos pediátricos puede lograr respuesta completa sin recaída a largo plazo", "La transfusión plaquetaria es el tratamiento de elección", "Es más frecuente en adultos mayores de 60 años"],
+    answer: 1,
+    feedback: "La PTI en pediatría tiene un pronóstico excelente: la mayoría de los casos (>80-90%) se resuelve espontáneamente en semanas a meses, especialmente cuando hay antecedente de infección viral reciente (teoría del espectador inocente). Esto contrasta con la PTI del adulto, que tiende a ser más crónica. Por eso en niños con plaquetas >20,000 sin sangrado activo se puede optar por observación."
+  },
+  {
+    id: 15, source: "2024",
+    question: "¿Cuál es el hallazgo clínico más común en Leucemia Linfocítica Crónica?",
+    options: ["Esplenomegalia masiva", "Adenomegalias", "Síndrome anémico severo", "Fiebre persistente"],
+    answer: 1,
+    feedback: "Las adenomegalias son el signo de presentación más frecuente en LLC — aparecen en cuello y región supraclavicular inicialmente, indoloras, de consistencia ahulada, de crecimiento lento. La esplenomegalia es el segundo hallazgo más común. La anemia severa y la fiebre indican enfermedad avanzada o necesidad de tratamiento."
+  },
+  {
+    id: 16, source: "2024",
+    question: "¿Cuál es la proteína monoclonal más frecuentemente encontrada en pacientes con Mieloma Múltiple?",
+    options: ["IgA lambda", "IgM kappa", "IgG kappa", "IgD lambda"],
+    answer: 2,
+    feedback: "La IgG kappa es la paraproteína más frecuente en Mieloma Múltiple (~50% de los casos), seguida de IgG lambda (~25%) e IgA (~20%). La IgM kappa es característica de la Macroglobulinemia de Waldenström, no del mieloma. Recordar que la inmunofijación es el estudio que nos dice exactamente qué tipo de cadena pesada y ligera está involucrada."
+  },
+  {
+    id: 17, source: "2024",
+    case: "Masculino de 87 años, DM e HTA. Asintomático. Pancitopenia moderada: Hb 9.5, VCM 95, leucocitos 2,360, neutrófilos 1,200, plaquetas 45,000, índice reticulocitario 1.1. Frotis: neutrófilos hipogranulados y macroplaquetas.",
+    question: "Ante sospecha de mielodisplasia, ¿qué estudio confirma el diagnóstico?",
+    options: ["Biopsia de ganglio linfático", "PCR para BCR-ABL", "Electroforesis de hemoglobina", "Citometría de flujo de sangre periférica"],
+    answer: 3,
+    feedback: "Los Síndromes Mielodisplásicos se confirman con Aspirado y Biopsia de Médula Ósea buscando displasia >10% en las líneas celulares. Sin embargo, la citometría de flujo de sangre periférica es una herramienta valiosa de apoyo diagnóstico que detecta aberraciones fenotípicas en las células mieloides displásicas. Los neutrófilos hipogranulados y macroplaquetas en frotis son la clave diagnóstica aquí."
+  },
+  {
+    id: 18, source: "2024",
+    case: "Paciente de 42 años, cansancio, gingivorragia, petequias. BH: Hb 7, plaquetas 5,000, leucocitos 1,500, neutropenia absoluta. Aspirado MO: células inmaduras con núcleo hendido y bastones de Auer. Citogenética: translocación 15;17.",
+    question: "¿Cuál es el diagnóstico?",
+    options: ["Leucemia linfoblástica aguda", "Síndrome mielodisplásico", "Leucemia mieloblástica aguda", "Linfoma no Hodgkin"],
+    answer: 2,
+    feedback: "Los bastones de Auer son patognomónicos de leucemia mieloide aguda (LMA) — son inclusiones citoplasmáticas de gránulos azurófilos fusionados, nunca se ven en LLA. La translocación 15;17 [t(15;17)] es específica de LMA M3 (Promielocítica), generando el gen de fusión PML-RARα. La pancitopenia severa con blastos en médula ósea confirma leucemia aguda."
+  },
+  {
+    id: 19, source: "2024",
+    case: "Mismo paciente con LMA y translocación 15;17.",
+    question: "¿Cuál sería el subtipo según la clasificación FAB?",
+    options: ["M1 — Mieloblástica sin maduración", "M2 — Mieloblástica con maduración", "M3 — Promielocítica", "M5 — Monocítica"],
+    answer: 2,
+    feedback: "La clasificación FAB de LMA va de M0 a M7. La M3 (Leucemia Promielocítica Aguda) es la única asociada a la translocación t(15;17) y al gen PML-RARα. Es la variante más común en México, inicialmente muy peligrosa por CID, pero paradójicamente la que mejor responde al tratamiento (ATRA + arsénico). Los bastones de Auer abundantes ('haces de Auer') son característicos de M3."
+  },
+  {
+    id: 20, source: "2024",
+    case: "LMA M3 (Promielocítica).",
+    question: "¿Qué complicación aguda grave está asociada y requiere manejo urgente?",
+    options: ["Síndrome de lisis tumoral", "Coagulación intravascular diseminada", "Hiperviscosidad sanguínea", "Neutropenia febril"],
+    answer: 1,
+    feedback: "La LMA M3 produce masivamente gránulos en sus promielocitos que contienen factores procoagulantes (factor tisular, proteínas procoagulantes). Al lisarse estas células (espontáneamente o con quimio), liberan todo eso al torrente sanguíneo, desencadenando una CID: coagulación masiva que consume factores y plaquetas, resultando paradójicamente en hemorragia fulminante. Puede matar antes de que el tratamiento empiece — es la emergencia #1 en LMA M3."
+  },
+  {
+    id: 21, source: "2024",
+    case: "Masculino de 16 años, falta de aire al actividad física, palidez, pérdida de 5kg en 3 meses, sudoración nocturna, múltiples adenopatías 1.5-2cm en cuello, supraclavicular y axila. BH: Hb 8, reticulocitos 4%, leucocitos 40,000, plaquetas 100,000, blastos en frotis.",
+    question: "¿Cuál es el diagnóstico más probable?",
+    options: ["Linfoma de Hodgkin", "Leucemia mieloide crónica", "Leucemia linfoblástica aguda", "Mononucleosis infecciosa"],
+    answer: 2,
+    feedback: "Leucemia linfoblástica aguda (LLA): paciente de 16 años (pico bimodal 2-4 años y >50 años), pancitopenia, blastos en frotis, adenopatías, síntomas B (sudoración, pérdida de peso), hepatoesplenomegalia potencial. La LMC tiene leucocitosis masiva pero con células maduras, no blastos tan tempranos. El linfoma de Hodgkin generalmente tiene BH normal. La mononucleosis es autolimitada."
+  },
+  {
+    id: 22, source: "2024",
+    case: "LLA confirmada.",
+    question: "¿Con qué estudio llegarías al diagnóstico definitivo?",
+    options: ["Biopsia de ganglio linfático", "Electroforesis de hemoglobina", "Citometría de flujo", "PCR para BCR-ABL"],
+    answer: 2,
+    feedback: "En leucemias agudas, el diagnóstico definitivo morfológico es el aspirado de MO con >20% de blastos. Pero para clasificar el tipo exacto de leucemia (linfoide vs mieloide, subtipo inmunológico) y guiar el tratamiento específico, la citometría de flujo es indispensable. También sirve para detectar el Cromosoma Filadelfia en LLA (que cambia el manejo a inhibidores de tirosina cinasa)."
+  },
+  {
+    id: 23, source: "2024",
+    case: "LLA en adolescente de 16 años.",
+    question: "¿Cuál forma parte integral del tratamiento?",
+    options: ["Esplenectomía temprana", "Plasmaféresis", "Quimioterapia intratecal", "Trasplante autólogo de médula ósea como primera línea"],
+    answer: 2,
+    feedback: "La LLA tiene especial predilección por infiltrar el SNC (más que la LMA). Por eso el tratamiento incluye profilaxis del SNC con quimioterapia intratecal (metotrexato ± citarabina ± hidrocortisona inyectados en espacio subaracnoideo). Sin esto, las células leucémicas 'se esconden' detrás de la barrera hematoencefálica y causan recaída. Esta es una de las características que distingue el tratamiento de LLA del de otros tipos de leucemia."
+  },
+  {
+    id: 24, source: "2024",
+    case: "Mujer de 18 años con diagnóstico de anemia por deficiencia de hierro.",
+    question: "¿Cuál de los siguientes hallazgos de la BH debió ser el MENOS importante para sospechar este diagnóstico?",
+    options: ["VCM bajo (microcitosis)", "HGM baja (hipocromía)", "RDW elevado", "CMHG (concentración media de Hb globular)"],
+    answer: 3,
+    feedback: "La CMHG es el parámetro menos sensible/específico para diagnóstico de ferropenia porque puede calcularse de formas que producen variaciones. Los hallazgos clave son: VCM bajo (microcitosis), HGM baja (hipocromía), RDW elevado (anisocitosis — eritrocitos de tamaños distintos al reponer hierro gradualmente), y ferritina baja. La CMHG puede estar baja en otras anemias también y es el menos discriminatorio."
+  },
+  {
+    id: 25, source: "2024",
+    question: "Con respecto al tratamiento de la deficiencia de hierro, señale el enunciado correcto:",
+    options: ["El hierro parenteral es siempre la primera línea", "La transfusión es el tratamiento estándar independientemente de la Hb", "Entre las causas de prueba terapéutica negativa se incluye la administración de hierro de mala calidad", "El tratamiento debe suspenderse cuando la Hb se normaliza"],
+    answer: 2,
+    feedback: "Una prueba terapéutica consiste en dar hierro oral y esperar respuesta (reticulocitosis a los 7-10 días, aumento de Hb). Si no hay respuesta (prueba negativa), las causas pueden ser: hierro de mala calidad o dosis incorrecta, pobre absorción (enfermedad celíaca, gastrectomía), hemorragia oculta que continúa superando la reposición, diagnóstico incorrecto, o falta de apego. El hierro debe continuarse 3-6 meses después de normalizar la Hb para reponer depósitos."
+  },
+  {
+    id: 26, source: "2024",
+    question: "Señale el enunciado correcto respecto a la esferocitosis hereditaria:",
+    options: ["El Coombs directo es positivo en la mayoría de casos", "En ausencia de Coombs positivo, anemia regenerativa con ictericia sugiere el diagnóstico", "El VCM siempre está elevado", "La esplenomegalia nunca está presente"],
+    answer: 1,
+    feedback: "Este es el punto diagnóstico clave: la esferocitosis hereditaria es una anemia hemolítica CONGÉNITA (defecto de espectrina), no inmune, por lo tanto el Coombs directo es NEGATIVO. Si encuentras anemia regenerativa (reticulocitosis) con ictericia (bilirrubina indirecta elevada) pero sin Coombs positivo, la esferocitosis hereditaria sube al top del diferencial. El diagnóstico definitivo es la prueba de fragilidad osmótica aumentada."
+  },
+  {
+    id: 27, source: "2024",
+    question: "Señale el enunciado correcto respecto a la Talasemia:",
+    options: ["La talasemia menor nunca requiere transfusiones", "La talasemia mayor requiere quelantes de hierro porque las transfusiones repetidas generan sobrecarga", "La electroforesis de hemoglobina no tiene utilidad diagnóstica", "Solo afecta la cadena beta de la hemoglobina"],
+    answer: 1,
+    feedback: "La talasemia mayor (homocigota) requiere transfusiones periódicas para sobrevivir desde la infancia — esto inevitablemente genera sobrecarga de hierro (hemocromatosis secundaria) porque cada unidad transfundida aporta ~200-250mg de hierro que no se puede excretar. Por eso es indispensable el uso de quelantes de hierro como la desferoxamina o deferasirox. La talasemia menor (heterocigota) generalmente es asintomática o leve — aunque en casos puede requerir soporte transfusional."
+  },
+  {
+    id: 28, source: "2024",
+    question: "Señale el enunciado correcto respecto a las Anemias Hemolíticas:",
+    options: ["La ictericia siempre está presente desde el inicio", "La presencia de esplenomegalia no es constante y depende del tiempo de evolución", "El Coombs siempre es positivo en todas las anemias hemolíticas", "El VCM siempre está disminuido"],
+    answer: 1,
+    feedback: "La esplenomegalia en anemias hemolíticas crónicas se desarrolla porque el bazo debe trabajar más para fagocitar eritrocitos defectuosos — esto tarda tiempo. En presentaciones agudas (como una crisis hemolítica por G6PD), puede no haber esplenomegalia todavía. La ictericia depende de la velocidad de hemólisis. El Coombs es positivo solo en las hemolíticas inmunes (AHAI), no en congénitas."
+  },
+  {
+    id: 29, source: "2024",
+    case: "Femenina de 18 años, orina oscura y dolor lumbar hace 24 horas. Hace 6 meses episodio similar en el nevado de Toluca que desapareció al regresar a Mérida. EF: palidez, ictericia leve. BH: Hb 7.9, VCM 88, leucocitos 2,850, neutrófilos 1,230, plaquetas 65,000.",
+    question: "¿Qué evaluación inicial solicitarías con base en tu sospecha diagnóstica?",
+    options: ["Electroforesis de hemoglobina y frotis de sangre periférica", "Perfil bioquímico con determinación de bilirrubinas, LDH y examen general de orina", "Biopsia de médula ósea de urgencia", "Prueba de Coombs directo únicamente"],
+    answer: 1,
+    feedback: "La combinación de orina oscura + hemólisis episódica + pancitopenia moderada orienta a Hemoglobinuria Paroxística Nocturna (HPN) como diagnóstico principal. El perfil inicial debe incluir bilirrubinas (indirecta elevada por hemólisis), LDH (muy elevada en lisis celular), y EGO (para confirmar hemoglobinuria/hemosiderinuria). Esto establece el contexto de hemólisis intravascular antes de estudios confirmatorios."
+  },
+  {
+    id: 30, source: "2024",
+    case: "Mismo caso de HPN sospechada.",
+    question: "¿Cuál forma parte de tus diagnósticos diferenciales?",
+    options: ["Esferocitosis hereditaria", "Hemoglobinuria paroxística nocturna", "Anemia ferropénica", "Mieloma múltiple"],
+    answer: 1,
+    feedback: "La HPN es el diagnóstico diferencial más importante aquí: paciente joven, episodios recurrentes de hemólisis (orina oscura), pancitopenia, desencadenado posiblemente por hipoxia o infección. El dato de que ocurrió en el Nevado de Toluca (altura, hipoxia) y no en Mérida es orientador. La HPN se debe a mutación del gen PIG-A que elimina las proteínas protectoras del complemento (CD55, CD59), llevando a hemólisis intravascular mediada por complemento."
+  },
+  {
+    id: 31, source: "2024",
+    case: "HPN confirmada por citometría de flujo.",
+    question: "¿Cuál mecanismo explica la destrucción de eritrocitos?",
+    options: ["Anticuerpos IgG contra antígenos eritrocitarios (mecanismo autoinmune)", "Hemólisis mediada por complemento", "Defecto de espectrina en membrana eritrocitaria", "Hemoglobinopatía por mutación del gen de beta-globina"],
+    answer: 1,
+    feedback: "En HPN, la mutación del gen PIG-A impide la síntesis de proteínas de anclaje GPI, particularmente CD55 (DAF) y CD59 (protectinas) que normalmente inhiben la activación del complemento en la superficie celular. Sin estas proteínas, el complemento se activa libremente sobre eritrocitos, leucocitos y plaquetas, produciendo hemólisis intravascular (forma el complejo de ataque de membrana C5b-9). Esto explica la hemoglobinuria y la orina oscura."
+  },
+  {
+    id: 32, source: "2024",
+    question: "¿Cuál BH haría catalogar una aplasia medular como MUY SEVERA?",
+    options: ["Hb 8.8, leucocitos 3,000, neutrófilos 400, plaquetas 15,000", "Hb 8.8, leucocitos 2,400, neutrófilos 180, plaquetas 7,000", "Hb 7, leucocitos 1,500, neutrófilos 300, plaquetas 20,000", "Hb 9, leucocitos 2,000, neutrófilos 210, plaquetas 12,000"],
+    answer: 1,
+    feedback: "Aplasia Muy Severa: neutrófilos <200/mm³ (criterio absoluto diferenciador). Aplasia Severa: neutrófilos <500/mm³, plaquetas <20,000, reticulocitos <20×10⁹/L. La opción correcta tiene 180 neutrófilos (<200) — por eso es 'muy severa'. Es una distinción importante porque guía la urgencia del trasplante de médula ósea y la intensidad del soporte con G-CSF."
+  },
+  {
+    id: 33, source: "2024",
+    case: "Masculino de 52 años. BH normal en evaluación anual. BH: Hb 12.1, leucocitos 98,500, neutrófilos 91%, linfocitos 8%, monocitos 1%. Frotis: mielocitos, metamielocitos y bandas presentes.",
+    question: "¿Qué evaluación complementaria requiere para confirmar la sospecha diagnóstica?",
+    options: ["Citometría de flujo para inmunofenotipo", "Determinación de BCR-ABL P210 por PCR", "Biopsia de ganglio linfático", "Electroforesis de hemoglobina"],
+    answer: 1,
+    feedback: "Leucocitosis masiva (98,500) con células inmaduras en sangre periférica (mielocitos, metamielocitos, bandas) en adulto de mediana edad = sospecha alta de LMC. La confirmación es la demostración del Cromosoma Filadelfia mediante BCR-ABL P210 por PCR (o FISH). Este oncogén de fusión genera una tirosina cinasa constitutivamente activa (p210) que es el driver de la enfermedad y el blanco terapéutico de imatinib."
+  },
+  {
+    id: 34, source: "2024",
+    case: "LMC confirmada. Paciente preocupado por la palabra 'leucemia' y por posible trasplante.",
+    question: "¿Qué debes informarle sobre el tratamiento?",
+    options: ["El trasplante de médula ósea es el único tratamiento curativo y debe hacerse de inmediato", "El trasplante no es primera o segunda línea; el tratamiento con inhibidores de tirosina cinasa puede curarlo sin trasplante", "Necesita quimioterapia intensiva hospitalaria de inmediato", "La LMC no tiene tratamiento efectivo actualmente"],
+    answer: 1,
+    feedback: "La revolución terapéutica de la LMC fue el imatinib (Gleevec): el primer inhibidor de tirosina cinasa dirigido específicamente contra BCR-ABL. Los pacientes en fase crónica tratados con imatinib pueden alcanzar respuesta molecular profunda (prácticamente indetectable) con calidad de vida normal. El trasplante alogénico, aunque único tratamiento curativo, se reserva para falla a múltiples inhibidores de tirosina cinasa. El pronóstico actual de LMC fase crónica es excelente."
+  },
+  {
+    id: 35, source: "2024",
+    case: "LMC en tratamiento.",
+    question: "¿Qué estudio pedirías para evaluar la respuesta MÁS PROFUNDA posible al tratamiento?",
+    options: ["Biometría hemática mensual", "Citogenética convencional (cariotipo)", "Determinación CUANTITATIVA del BCR-ABL P210 por PCR", "Biopsia de médula ósea"],
+    answer: 2,
+    feedback: "La respuesta en LMC se mide en capas: respuesta hematológica (BH normal), respuesta citogenética (desaparición del CrPh en cariotipo), y respuesta molecular (disminución de BCR-ABL por PCR). La PCR cuantitativa de BCR-ABL P210 es el estándar de oro para monitoreo porque puede detectar niveles mínimos (1 célula en 100,000) que el cariotipo no ve. Una respuesta molecular mayor (BCR-ABL <0.1% escala IS) es el objetivo terapéutico."
+  },
+  {
+    id: 36, source: "2024",
+    case: "Femenina de 24 años, síndrome anémico 1 mes + petequias, equimosis y gingivorragia. Labs: Hb 8.5, anemia normocítica, RDW 17, reticulocitos 9%, plaquetas 12,100. Frotis: esferocitos, anisocitosis, poiquilocitosis. Bilirrubina total 3.4, indirecta 2.9, LDH 950. Coombs directo (+).",
+    question: "¿Cuál es el diagnóstico más probable?",
+    options: ["Púrpura trombocitopénica inmune primaria", "Anemia hemolítica autoinmune por anticuerpos calientes", "Síndrome de Evans", "Coagulación intravascular diseminada"],
+    answer: 2,
+    feedback: "Síndrome de Evans = AHAI (anemia hemolítica autoinmune) + PTI (trombocitopenia inmune) simultáneas, ambas mediadas por autoanticuerpos. El Coombs (+) confirma la hemólisis autoinmune, los esferocitos en frotis la hemólisis extravascular, la bilirrubina indirecta y LDH elevadas la hemólisis activa, y las plaquetas bajas la trombocitopenia. Esta combinación define el Síndrome de Evans — es más grave que cada condición por separado."
+  },
+  {
+    id: 37, source: "2024",
+    case: "Síndrome de Evans confirmado.",
+    question: "¿Cuál es la conducta terapéutica inicial?",
+    options: ["Transfusión de plaquetas + eritrocitos", "Prednisona por vía oral", "Rituximab de primera intención", "Esplenectomía urgente"],
+    answer: 1,
+    feedback: "En Síndrome de Evans, los corticosteroides (prednisona) son la primera línea, igual que en AHAI y PTI por separado. La prednisona suprime la producción de autoanticuerpos y reduce la fagocitosis esplénica, mejorando tanto la hemólisis como la trombocitopenia. Las transfusiones se reservan para emergencias (la hemólisis destruirá los eritrocitos transfundidos también). Las plaquetas transfundidas también serán destruidas por los anticuerpos."
+  },
+  {
+    id: 38, source: "2024",
+    case: "Síndrome de Evans en tratamiento con prednisona.",
+    question: "¿Cuál es un tratamiento complementario que debe iniciarse a la par?",
+    options: ["Vitamina B12 IM", "Ácido fólico", "Hierro oral", "Vitamina K"],
+    answer: 1,
+    feedback: "El ácido fólico es esencial en anemias hemolíticas crónicas porque la hemólisis continua requiere eritropoyesis aumentada (reticulocitosis compensadora), lo que consume grandes cantidades de folato para síntesis de nucleótidos y división celular. Sin suplementación, puede desarrollarse una anemia megaloblástica superpuesta (agotamiento de folato). Es como poner el motor a máxima velocidad sin echarle aceite."
+  },
+  {
+    id: 39, source: "2024",
+    question: "¿Cuál es el mejor parámetro para evaluar en forma temprana la efectividad del tratamiento de un paciente tratado por deficiencia de hierro?",
+    options: ["Ferritina sérica", "Hemoglobina", "Cuenta de reticulocitos", "VCM"],
+    answer: 2,
+    feedback: "La respuesta más temprana al hierro oral es la reticulocitosis: entre los días 7-10 de iniciado el tratamiento, la médula ósea responde produciendo más eritrocitos jóvenes (reticulocitos). Esto ocurre antes de que la Hb suba (que tarda semanas). Es la forma más rápida de saber si el hierro está siendo absorbido y utilizado. La ferritina sube lentamente y el VCM tarda aún más en normalizarse."
+  },
+  {
+    id: 40, source: "2024",
+    case: "Femenina de 50 años, adenopatía supraclavicular izquierda 2×3cm, diaforesis nocturna, pérdida de peso 8kg. BH normal.",
+    question: "¿A qué hace referencia el término 'adenopatía'?",
+    options: ["Solo aumento de tamaño de un ganglio >1cm", "Solo cambio de consistencia (endurecimiento) de un ganglio", "Cambios en la consistencia y tamaño de un ganglio", "Infección bacteriana activa de un ganglio"],
+    answer: 2,
+    feedback: "Adenopatía = cambio patológico en el ganglio linfático que puede incluir aumento de tamaño, cambio de consistencia (de blando a elástico/ahulado/pétreo), pérdida de movilidad, o dolor. Un ganglio >1cm sin otra explicación ya es adenopatía significativa; en supraclavicular izquierdo (ganglio de Virchow) cualquier tamaño es sospechoso de malignidad. Los ganglios reactivos suelen ser blandos, móviles y dolorosos; los neoplásicos, duros, fijos e indoloros."
+  },
+  {
+    id: 41, source: "2024",
+    case: "Misma paciente. Sospecha de proceso neoplásico linfoproliferativo.",
+    question: "¿Cuál es el método diagnóstico de mayor utilidad?",
+    options: ["PET-SCAN", "TAC de tórax y abdomen", "Biopsia de la adenopatía", "Citometría de flujo de sangre periférica"],
+    answer: 2,
+    feedback: "En linfomas, el diagnóstico definitivo y la clasificación histológica SOLO se puede hacer con biopsia excisional del ganglio completo — no por aguja fina (BAAF) porque no da arquitectura ganglionar, información esencial para distinguir tipo de linfoma. El patólogo necesita ver la estructura completa para identificar las células de Reed-Sternberg (Hodgkin), el patrón difuso vs folicular (no Hodgkin), etc. El PET y TAC son para estadificación, no diagnóstico."
+  },
+  {
+    id: 42, source: "2024",
+    case: "Diagnóstico: Linfoma No Hodgkin.",
+    question: "¿Cuál variedad histológica tiene más probabilidad de tener esta paciente por frecuencia?",
+    options: ["Linfoma folicular de células pequeñas", "Linfoma de Burkitt", "Linfoma difuso de células B grandes", "Linfoma del manto"],
+    answer: 2,
+    feedback: "El Linfoma Difuso de Células B Grandes (LDCBG) es el tipo más frecuente de LNH (~30% de todos los LNH), seguido del linfoma folicular (~22%). Es un linfoma agresivo de alto grado, pero curable con quimioterapia combinada (R-CHOP: Rituximab + Ciclofosfamida + Doxorrubicina + Vincristina + Prednisona). El CD20+ lo hace blanco de Rituximab. El linfoma de Burkitt es el más agresivo pero mucho más raro."
+  },
+  {
+    id: 43, source: "2024",
+    case: "Masculino de 20 años, fiebre intermitente y pérdida de peso 1 mes. Adenomegalia supraclavicular izquierda 3×3cm. BH normal. PET-SCAN: solo adenopatía supraclavicular. Diagnóstico: Linfoma de Hodgkin.",
+    question: "Si el patólogo reporta la variedad más frecuente, ¿cuál es?",
+    options: ["Predominio linfocítico", "Esclerosis nodular", "Celularidad mixta", "Depleción linfocítica"],
+    answer: 1,
+    feedback: "La Esclerosis Nodular representa el 70% de los Linfomas de Hodgkin clásicos, siendo la variedad más frecuente. Es más común en jóvenes y adolescentes, y frecuentemente afecta mediastino y cuello. Las células de Reed-Sternberg están rodeadas por bandas de colágeno (esclerosis). Tiene buen pronóstico en general. La depleción linfocítica es la más rara (1%) y la de peor pronóstico."
+  },
+  {
+    id: 44, source: "2024",
+    case: "Mismo paciente. Solo adenopatía supraclavicular, con síntomas B (fiebre, pérdida de peso).",
+    question: "¿En qué estadio está la enfermedad según Ann Arbor?",
+    options: ["1A", "1B", "2A", "2B"],
+    answer: 1,
+    feedback: "Clasificación Ann Arbor: Estadio I = una sola región ganglionar afectada. Estadio II = 2 o más regiones del mismo lado del diafragma. A = sin síntomas B. B = con síntomas B (fiebre >38°C sin causa, pérdida >10% del peso en 6 meses, sudoración nocturna). Este paciente tiene: UN solo ganglio supraclavicular = Estadio I + fiebre y pérdida de peso = B → Estadio 1B."
+  },
+  {
+    id: 45, source: "2024",
+    case: "Femenina de 68 años, vitíligo 15 años. Síndrome anémico 3 meses, pérdida de peso 10kg. EF: ictericia, palidez. Labs: Hb 6.5, VCM 126, leucocitos 2,500, plaquetas 50,000, bilirrubina total 2.5.",
+    question: "¿Cuáles diagnósticos diferenciales considerarías?",
+    options: ["Anemia ferropénica y talasemia mayor", "Anemia megaloblástica y síndrome mielodisplásico", "Esferocitosis hereditaria y HPN", "LMC y LLC"],
+    answer: 1,
+    feedback: "Anemia macrocítica (VCM 126, normal <95) + pancitopenia + ictericia en adulta mayor con enfermedad autoinmune (vitíligo). Las dos causas principales de anemia macrocítica con pancitopenia son: (1) Anemia megaloblástica (déficit B12/ácido fólico), y (2) Síndrome mielodisplásico (clonal, más frecuente en adultos mayores). El SMD puede tener VCM elevado por diseritropoyesis. La anemia ferropénica es microcítica — descartada."
+  },
+  {
+    id: 46, source: "2024",
+    case: "Misma paciente con vitíligo y anemia macrocítica.",
+    question: "¿Cuál es el diagnóstico más probable?",
+    options: ["Síndrome mielodisplásico", "Anemia por deficiencia de ácido fólico", "Anemia perniciosa", "Leucemia mieloide aguda"],
+    answer: 2,
+    feedback: "Anemia perniciosa: adulta mayor, mujer, con enfermedad autoinmune previa (vitíligo — ambas son autoinmunes relacionadas), anemia macrocítica severa, ictericia leve (hemólisis intramedular por eritropoyesis ineficaz), pancitopenia. La anemia perniciosa se debe a anticuerpos contra células parietales gástricas y/o factor intrínseco, impidiendo la absorción de vitamina B12 (que necesita el FI para absorberse en el íleon terminal)."
+  },
+  {
+    id: 47, source: "2024",
+    question: "¿Cuál es el sitio de absorción del ácido fólico?",
+    options: ["Duodeno", "Íleon terminal", "Yeyuno", "Colon ascendente"],
+    answer: 2,
+    feedback: "El ácido fólico (B9) se absorbe principalmente en el yeyuno (intestino delgado proximal). La vitamina B12 (cobalamina) tiene una ruta completamente diferente: en la boca se une a haptocorrina (saliva), en el duodeno se transfiere al Factor Intrínseco del estómago, y el complejo B12-FI se absorbe específicamente en el íleon terminal. Por eso la resección ileal causa deficiencia de B12, pero no de ácido fólico."
+  },
+  {
+    id: 48, source: "2024",
+    case: "Anemia perniciosa confirmada.",
+    question: "Señale la aseveración correcta:",
+    options: ["Es arregenerativa y microcítica", "Es regenerativa y macrocítica", "Es arregenerativa y macrocítica", "Es regenerativa y normocítica"],
+    answer: 2,
+    feedback: "La anemia perniciosa (megaloblástica) es MACROCÍTICA (VCM elevado por defecto en síntesis de DNA que impide división celular normal, los eritrocitos crecen pero no se dividen) y ARREGENERATIVA (los reticulocitos son bajos porque hay eritropoyesis ineficaz — los precursores mueren en médula por megaloblastosis antes de madurar). Esta combinación es lo que genera la pancitopenia y la LDH muy elevada (muerte intramedular)."
+  },
+  {
+    id: 49, source: "2024",
+    question: "En una coagulopatía donde está afectada la vía clásica COMÚN de la coagulación, ¿cómo esperarías los tiempos?",
+    options: ["Solo TTP prolongado, TP normal", "Solo TP prolongado, TTP normal", "TTP prolongado y TP prolongado", "Ambos tiempos normales"],
+    answer: 2,
+    feedback: "La vía COMÚN comparte los últimos pasos de ambas vías: factor X activado → protrombinasa → trombina → fibrinógeno → fibrina. El TP mide la vía extrínseca + común (factores VII, X, V, II, I). El TTP mide la vía intrínseca + común (factores XII, XI, IX, VIII, X, V, II, I). Si el defecto es en la vía común (factores X, V, II o I), AMBOS tiempos se prolongan. Esto también ocurre en CID, hepatopatía grave, y deficiencia de vitamina K."
+  },
+
+  // ============ BANCO GENERAL ============
+  {
+    id: 50, source: "banco",
+    question: "La biometría hemática está indicada en los siguientes síndromes, EXCEPTO:",
+    options: ["Síndrome anémico", "Síndrome febril", "Síndrome purpúrico", "Síndrome nefrótico sin alteraciones hematológicas"],
+    answer: 3,
+    feedback: "La BH es el examen más solicitado en medicina. Está indicada en síndrome anémico (palidez, disnea, palpitaciones), síndrome febril (hipertermia, escalofríos) y síndrome purpúrico (petequias, equimosis, gingivorragia), así como seguimiento de quimio/radioterapia. El síndrome nefrótico puro sin afección hematológica no tiene indicación primaria de BH — sus estudios diagnósticos son perfil renal, proteinuria, albúmina sérica y biopsia renal."
+  },
+  {
+    id: 51, source: "banco",
+    question: "¿Cuál es el valor normal del VCM (Volumen Corpuscular Medio)?",
+    options: ["60-75 fL", "80-95 fL", "100-115 fL", "50-70 fL"],
+    answer: 1,
+    feedback: "VCM normal: 80-95 fL. Valores menores = microcitosis (anemia ferropénica, talasemia). Valores mayores = macrocitosis (anemia megaloblástica, hepatopatía, hipotiroidismo). Junto con la HGM (27-34 pg para hipocromía) y el RDW, el VCM es la base de la clasificación morfológica de las anemias. Es un índice calculado: VCM = Hematocrito × 10 ÷ número de eritrocitos."
+  },
+  {
+    id: 52, source: "banco",
+    question: "¿Qué hallazgo en el frotis de sangre periférica es PATOGNOMÓNICO de Leucemia Mieloide Aguda?",
+    options: ["Linfocitos atípicos", "Eritrocitos en diana (Target cells)", "Bastones de Auer", "Microesferocitos"],
+    answer: 2,
+    feedback: "Los Bastones (o Cuerpos) de Auer son inclusiones citoplasmáticas en forma de bastón formadas por gránulos azurófilos fusionados. Son EXCLUSIVOS de blastos mieloides — nunca aparecen en linfoblastos ni en células normales. Su presencia confirma que la leucemia es de origen mieloide. En la LMA M3 (promielocítica) pueden aparecer 'haces de Auer' (múltiples bastones en un solo blasto), patognomónicos de M3."
+  },
+  {
+    id: 53, source: "banco",
+    question: "En la Hemoglobinuria Paroxística Nocturna, ¿qué proteínas están deficientes en los eritrocitos?",
+    options: ["Espectrina y ankirina", "CD55 (DAF) y CD59 (protectina)", "GPIIb y GPIIIa", "Factor de von Willebrand y fibronectina"],
+    answer: 1,
+    feedback: "En HPN, la mutación del gen PIG-A impide la síntesis del ancla GPI (glicosilfosfatidilinositol). Las proteínas que dependen de este ancla incluyen CD55 (Decay Accelerating Factor — acelera la degradación de C3/C5 convertasa) y CD59 (protege al eritrocito del complejo de ataque de membrana C5b-9). Sin ellas, el complemento ataca libremente a los eritrocitos. La citometría de flujo detecta la ausencia de estas proteínas para confirmar el diagnóstico."
+  },
+  {
+    id: 54, source: "banco",
+    question: "¿Cuál es el tratamiento de elección para la Anemia Aplásica cuando hay donante compatible disponible?",
+    options: ["Glucocorticoides a dosis altas", "Eritropoyetina subcutánea", "Ciclosporina + Globulina antitimocítica", "Trasplante alogénico de médula ósea"],
+    answer: 3,
+    feedback: "El trasplante alogénico de médula ósea es el tratamiento curativo de elección en Anemia Aplásica Severa/Muy Severa cuando hay donante HLA compatible, especialmente en pacientes jóvenes (<40 años). Reemplaza las células madre hematopoyéticas destruidas por el ataque autoinmune. Cuando no hay donante disponible o el paciente es mayor, se usa inmunosupresión con globulina antitimocítica (ATG) + ciclosporina, que controla pero no cura."
+  },
+  {
+    id: 55, source: "banco",
+    question: "¿Cuál es la triada clásica de las anemias hemolíticas hereditarias?",
+    options: ["Fiebre, adenomegalias y esplenomegalia", "Anemia, ictericia y esplenomegalia", "Palidez, petequias y hepatomegalia", "Orina oscura, fiebre y trombocitopenia"],
+    answer: 1,
+    feedback: "La triada clásica de anemias hemolíticas: (1) ANEMIA — eritrocitos destruidos antes de sus 120 días; (2) ICTERICIA — la hemólisis libera hemoglobina que se convierte en bilirrubina indirecta, tiñendo escleróticas de amarillo; (3) ESPLENOMEGALIA — el bazo trabaja horas extra fagocitando eritrocitos defectuosos, se hipertrofia. Esta triada, especialmente con Coombs negativo, orienta a hemolítica congénita (esferocitosis, talasemia, drepanocitosis)."
+  },
+  {
+    id: 56, source: "banco",
+    question: "En la Drepanocitosis, ¿cuál es la mutación responsable?",
+    options: ["Deleción del gen de alfa-globina", "Sustitución de ácido glutámico por valina en la cadena beta-globina", "Deficiencia de espectrina en membrana eritrocitaria", "Mutación del gen PIG-A"],
+    answer: 1,
+    feedback: "La drepanocitosis es una hemoglobinopatía autosómica recesiva: una mutación puntual (GAG→GTG) en el codón 6 del gen de la beta-globina sustituye ácido glutámico (hidrofílico) por valina (hidrofóbico). Esta sustitución hace que la Hb S, en condiciones de baja O₂, polimerice y deforme el eritrocito en 'hoz' (drepanocito). Estas células rígidas causan vasooclusión microvascular y hemólisis. Es autosómica recesiva — requiere dos alelos mutados."
+  },
+  {
+    id: 57, source: "banco",
+    question: "¿Cuál marcador citogenético de LLC se asocia al MEJOR pronóstico?",
+    options: ["Deleción 17p", "Deleción 11q", "Cariotipo normal", "Deleción 13q"],
+    answer: 3,
+    feedback: "En LLC, la deleción 13q14 (presente en 36-39% de los pacientes) se asocia al MEJOR pronóstico con supervivencia media >133 meses. Paradójicamente, elimina el gen del miR-15a/16-1 que normalmente suprime BCL-2 (antiapoptótico), pero en el contexto de LLC sola es favorable. La deleción 17p (7-12%) es el peor pronóstico (resistencia a tratamiento, media 32-60 meses) porque elimina TP53 (supresor tumoral)."
+  },
+  {
+    id: 58, source: "banco",
+    question: "¿Cuál es el tratamiento de primera línea para la Leucemia Mieloide Crónica en fase crónica?",
+    options: ["Trasplante alogénico de células hematopoyéticas", "Imatinib (inhibidor de tirosina cinasa)", "Quimioterapia con citarabina + daunorrubicina", "Rituximab + Ciclofosfamida"],
+    answer: 1,
+    feedback: "Imatinib (Gleevec) fue la primera terapia dirigida exitosa en oncología. Inhibe específicamente la actividad tirosina cinasa de la proteína BCR-ABL (p210), que es el driver oncogénico de la LMC. Antes de imatinib, la única cura era el trasplante. Hoy, >80% de pacientes en fase crónica alcanzan respuesta molecular profunda con imatinib o inhibidores de 2ª generación (dasatinib, nilotinib) con expectativa de vida casi normal."
+  },
+  {
+    id: 59, source: "banco",
+    question: "¿Cuál es el esquema de quimioterapia más usado en Linfoma de Hodgkin?",
+    options: ["R-CHOP (Rituximab, Ciclofosfamida, Doxorrubicina, Vincristina, Prednisona)", "ABVD (Adriamicina, Bleomicina, Vinblastina, Dacarbazina)", "FCR (Fludarabina, Ciclofosfamida, Rituximab)", "ATRA + Arsénico"],
+    answer: 1,
+    feedback: "ABVD es el esquema estándar para Linfoma de Hodgkin: Adriamicina (doxorrubicina), Bleomicina, Vinblastina, Dacarbazina. Los LNH de grado intermedio/alto usan R-CHOP (añade Rituximab anti-CD20). Para LLA se usa el esquema con L-asparaginasa + vincristina + esteroides. ATRA + arsénico es para LMA M3. FCR es para LLC. Cada linfoma/leucemia tiene su esquema — no son intercambiables."
+  },
+  {
+    id: 60, source: "banco",
+    question: "En la Púrpura Trombocitopénica Trombótica (PTT), ¿cuál es el mecanismo fisiopatológico central?",
+    options: ["Anticuerpos IgG contra glicoproteínas plaquetarias GPIIb/GPIIIa", "Deficiencia o disfunción de ADAMTS13 con acumulación de multímeros grandes de FvW", "Activación del complemento por mutación del gen PIG-A", "Deficiencia de factor IX con coagulopatía consecuente"],
+    answer: 1,
+    feedback: "ADAMTS13 es una metaloproteasa que normalmente corta los multímeros de Factor de von Willebrand (FvW) en fragmentos pequeños. En PTT, ADAMTS13 está deficiente (congénita) o inhibida por autoanticuerpos (adquirida). Los multímeros grandes de FvW se acumulan y son ultra-adhesivos, atrapando plaquetas y formando microtrombos en la microcirculación. Esto causa la pentada: trombocitopenia, anemia hemolítica microangiopática, fiebre, falla renal y síntomas neurológicos."
+  },
+
+  // ============ ORDINARIO 2026 ============
+  {
+    id: 61, source: "2026",
+    question: "¿Cuál es la causa más frecuente de microcitosis?",
+    options: ["Talasemia alfa", "Anemia de enfermedad crónica", "Deficiencia de hierro", "Esferocitosis hereditaria"],
+    answer: 2,
+    feedback: "La deficiencia de hierro es la causa más frecuente de anemia microcítica a nivel mundial — de hecho, es la enfermedad orgánica más común del planeta. Sin hierro suficiente, los eritroblastos no pueden sintetizar hemoglobina adecuadamente, por lo que los eritrocitos salen pequeños (microcíticos) y con poca Hb (hipocrómicos). La talasemia también es microcítica pero mucho menos frecuente. La AEC suele ser normocítica."
+  },
+  {
+    id: 62, source: "2026",
+    question: "¿Cuál NO es un dato de anemia por deficiencia de hierro?",
+    options: ["VCM bajo", "Ferritina sérica baja", "RDW de 10%", "Transferrina sérica alta"],
+    answer: 2,
+    feedback: "El RDW (Red Cell Distribution Width) en ferropenia está ELEVADO (>14%) porque cuando el cuerpo empieza a reponer hierro, produce eritrocitos de tamaños distintos (anisocitosis) — los nuevos son pequeños y los viejos eran normales. Un RDW de 10% está por debajo de lo normal (rango normal ~11.5-14.5%) lo que sería casi imposible en ferropenia activa. Todos los demás hallazgos (ferritina baja, transferrina alta, VCM bajo, hipocromía) sí son de ferropenia."
+  },
+  {
+    id: 63, source: "2026",
+    question: "¿Cuál es correcto respecto al tratamiento de la Deficiencia de Hierro?",
+    options: ["Se prescribe con base en el peso total del paciente", "Se prescribe en base a la concentración de hierro elemental", "El hierro IV siempre es la primera línea", "Se suspende tan pronto como la Hb se normaliza"],
+    answer: 1,
+    feedback: "La dosis de hierro oral se calcula en base al contenido de hierro ELEMENTAL del preparado, no del peso de la sal de hierro. Por ejemplo: 25mg de sulfato ferroso contienen solo 5mg de hierro elemental. En adultos se recomiendan 150-200mg de hierro elemental/día. En niños, 5mg/kg/día. Esta distinción es prácticamente importante: el médico debe revisar la etiqueta del medicamento para saber cuánto hierro elemental tiene cada tableta."
+  },
+  {
+    id: 64, source: "2026",
+    question: "¿Cuál hallazgo corresponde a la anemia ferropénica?",
+    options: ["Ferritina sérica elevada", "Saturación de transferrina elevada", "Aumento de la transferrina sérica", "Hierro sérico aumentado"],
+    answer: 2,
+    feedback: "En ferropenia, el cuerpo detecta la escasez de hierro y aumenta la producción de transferrina (proteína transportadora) para captar más hierro del intestino y reciclarlo — es un mecanismo compensador. Entonces: hierro sérico bajo, ferritina baja (depleta depósitos), transferrina ALTA (aumentada para captar más hierro), saturación de transferrina baja (mucha transferrina pero poca cargada). Lo contrario de la AEC donde la ferritina está alta."
+  },
+  {
+    id: 65, source: "2026",
+    question: "¿Cuál es la anemia hemolítica más frecuente en Nuevo León, positiva a la prueba de fragilidad osmótica?",
+    options: ["Hemoglobinuria paroxística nocturna", "Anemia hemolítica autoinmune por anticuerpos calientes", "Drepanocitosis", "Esferocitosis hereditaria"],
+    answer: 3,
+    feedback: "La esferocitosis hereditaria es la causa más común de anemia hemolítica en México y Nuevo León. Es autosómica dominante (defecto de espectrina u otras proteínas de membrana). La prueba de fragilidad osmótica aumentada es el diagnóstico definitivo: los esferocitos tienen menos membrana que volumen, por lo que al ponerlos en solución hipotónica se rompen antes que los eritrocitos normales. Coombs negativo la distingue de la AHAI."
+  },
+  {
+    id: 66, source: "2026",
+    question: "¿Cuál afirmación es correcta sobre las anemias hemolíticas congénitas?",
+    options: ["La deficiencia de G6PD es autosómica dominante", "La drepanocitosis se hereda de forma autosómica dominante", "La esferocitosis hereditaria es debida a un defecto de la pared del eritrocito", "Las talasemias no son microcíticas"],
+    answer: 2,
+    feedback: "La esferocitosis hereditaria se debe a defectos en proteínas de la membrana eritrocitaria (especialmente espectrina, ankirina, banda 3 o proteína 4.2). Sin espectrina funcional, el eritrocito pierde su capacidad de deformarse y adopta forma esférica, siendo atrapado y destruido en el bazo. G6PD es ligada al X (no autosómica dominante). La drepanocitosis es autosómica RECESIVA. Las talasemias sí son microcíticas."
+  },
+  {
+    id: 67, source: "2026",
+    question: "¿Cuál condición se debe a un defecto en la síntesis de hemoglobina?",
+    options: ["Esferocitosis hereditaria", "Deficiencia de G6PD", "Talasemia", "Hemoglobinuria paroxística nocturna"],
+    answer: 2,
+    feedback: "Las talasemias son anemias por defecto CUANTITATIVO en la síntesis de cadenas de globina (alfa o beta). Al producir menos cadenas de un tipo, se acumulan las otras en exceso, precipitan y dañan el eritrocito. Esto es distinto de la drepanocitosis (defecto cualitativo — se produce Hb S normal en cantidad pero anormal en estructura). La esferocitosis es defecto de membrana. La G6PD es defecto enzimático. La HPN es defecto del ancla GPI."
+  },
+  {
+    id: 68, source: "2026",
+    question: "¿Cuál afirmación es correcta respecto a la Esferocitosis Hereditaria?",
+    options: ["La esplenectomía está contraindicada por riesgo de trombosis", "La prueba diagnóstica de elección es la citometría de flujo", "La esplenectomía es una medida terapéutica", "El Coombs directo es positivo"],
+    answer: 2,
+    feedback: "La esplenectomía es el tratamiento definitivo de la esferocitosis hereditaria porque el bazo es el principal sitio de destrucción de los esferocitos. Al eliminarlo, los eritrocitos defectuosos circulan más tiempo y la hemólisis disminuye dramáticamente, la Hb sube, los reticulocitos bajan. Se indica en casos graves o sintomáticos (retraso del crecimiento, deformidades óseas). Se requiere vacunación antineumocócica previa. Se realiza idealmente por laparoscopía."
+  },
+  {
+    id: 69, source: "2026",
+    case: "Femenina de 48 años con síndrome anémico, febril y purpúrico. BH: anemia, trombocitopenia y leucopenia (pancitopenia).",
+    question: "¿Cuál es el siguiente paso para el diagnóstico?",
+    options: ["Citometría de flujo de sangre periférica", "Electroforesis de proteínas", "Aspirado y biopsia de médula ósea", "Prueba de Coombs directa"],
+    answer: 2,
+    feedback: "Pancitopenia (las 3 líneas celulares afectadas: anemia + leucopenia + trombocitopenia) requiere evaluar la médula ósea. El aspirado y biopsia de MO determinan si la médula está vacía (aplasia), hipercelular-displásica (SMD), infiltrada por blastos (leucemia) o infiltrada por otras células. Sin saber qué está pasando en la 'fábrica' de células sanguíneas, no puedes diagnosticar ni tratar correctamente. Es el estudio de oro en pancitopenia."
+  },
+  {
+    id: 70, source: "2026",
+    case: "Misma paciente con pancitopenia. La MO muestra celularidad <25%.",
+    question: "¿Cuál sería el diagnóstico diferencial obligado?",
+    options: ["Leucemia mieloide aguda", "Mieloma múltiple", "Hemoglobinuria paroxística nocturna", "Linfoma no Hodgkin"],
+    answer: 2,
+    feedback: "La HPN y la Anemia Aplásica comparten la falla medular y siempre deben considerarse juntas como diagnóstico diferencial. De hecho, pueden coexistir: ~30% de las aplasias severas tienen un clon HPN, y la HPN puede evolucionar a aplasia. La distinción es importante porque el tratamiento difiere. La citometría de flujo para detectar ausencia de CD55/CD59 es esencial en toda pancitopenia con aplasia medular."
+  },
+  {
+    id: 71, source: "2026",
+    question: "¿Cuál es un criterio para clasificar una Anemia Aplásica como SEVERA?",
+    options: ["Menos de 1,000 neutrófilos/mm³", "Menos de 500 neutrófilos/mm³", "Menos de 200 neutrófilos/mm³", "Menos de 100 neutrófilos/mm³"],
+    answer: 1,
+    feedback: "Criterios de aplasia SEVERA: neutrófilos <500/mm³, plaquetas <20,000/mm³, reticulocitos <20×10⁹/L. APLASIA MUY SEVERA: los mismos + neutrófilos <200/mm³. Esta distinción clínica es crucial porque la probabilidad de infecciones severas y muerte aumenta exponencialmente con neutrófilos <500, y los <200 son una emergencia hematológica que requiere trasplante urgente cuando hay donante."
+  },
+  {
+    id: 72, source: "2026",
+    case: "Mujer de 28 años con dolor lumbar, orina oscura, síndrome anémico. Antecedente de subir al nevado de Toluca.",
+    question: "¿Qué estudio solicitarías inicialmente?",
+    options: ["Biopsia de médula ósea urgente", "Electroforesis de hemoglobina", "Perfil bioquímico con enfoque en LDH, bilirrubinas y EGO", "Prueba de Coombs directa como único estudio"],
+    answer: 2,
+    feedback: "Hemólisis aguda + orina oscura + pancitopenia leve + desencadenante (hipoxia en altitud) = HPN hasta demostrar lo contrario. Los estudios iniciales deben confirmar la hemólisis: LDH muy elevada (liberada por eritrocitos lisados), bilirrubina indirecta alta (producto de la hemólisis), haptoglobina baja (consume la Hb libre) y EGO con hemoglobinuria y hemosiderinuria. Esto establece el contexto antes de la citometría de flujo confirmatoria."
+  },
+  {
+    id: 73, source: "2026",
+    case: "Misma paciente. Se confirma hemólisis en laboratorios.",
+    question: "¿Cuál es el mecanismo fisiopatológico de la enfermedad?",
+    options: ["Hemólisis mediada por anticuerpos IgG calientes", "Hemólisis extravascular en bazo por defecto de espectrina", "Hemólisis por complemento", "Hemólisis por estrés oxidativo"],
+    answer: 2,
+    feedback: "En HPN, la falta de CD55 y CD59 en la membrana eritrocitaria permite que el complemento se active y forme el complejo de ataque de membrana (C5b-9), que perfora literalmente la membrana del eritrocito desde adentro → hemólisis INTRAVASCULAR. Esto explica la hemoglobinuria (Hb libre en orina), que se ve especialmente en las mañanas (orina oscura matutina) por activación nocturna del complemento en condiciones de ligera acidosis respiratoria."
+  },
+  {
+    id: 74, source: "2026",
+    case: "Mismo caso de HPN sospechada.",
+    question: "¿Cuál es el diagnóstico diferencial más importante?",
+    options: ["Anemia ferropénica", "Anemia perniciosa", "Hemoglobinuria paroxística nocturna", "Linfoma de Hodgkin"],
+    answer: 2,
+    feedback: "Ante pancitopenia con hemólisis intravascular y orina oscura, el diagnóstico diferencial principal es HPN vs Anemia Aplásica. Ambas presentan falla medular, ambas pueden coexistir. Pero HPN específicamente tiene hemólisis intravascular con hemoglobinuria, trombosis y el antecedente de episodios paroxísticos — mientras que la aplasia pura no tiene hemólisis. La citometría de flujo buscando ausencia de CD55/CD59 diferencia ambas."
+  },
+  {
+    id: 75, source: "2026",
+    case: "Femenina con vitíligo, anemia macrocítica VCM 126fL, LDH 1200, leucopenia y trombocitopenia.",
+    question: "¿Cuáles diagnósticos diferenciales considerarías?",
+    options: ["Anemia ferropénica y HPN", "Anemia megaloblástica y síndrome mielodisplásico", "Esferocitosis hereditaria y drepanocitosis", "LLC y LMC"],
+    answer: 1,
+    feedback: "VCM 126 = macrocitosis severa. Con pancitopenia y en contexto de enfermedad autoinmune (vitíligo), los dos grandes diferenciales son: (1) Anemia megaloblástica por B12/folato — el vitíligo se asocia con anemia perniciosa (autoinmune); (2) SMD — en adulto mayor con pancitopenia y macrocitosis, siempre considerarlo porque puede presentarse igual. LDH 1200 sugiere eritropoyesis ineficaz (megaloblastos mueren en médula), más típico de megaloblástica."
+  },
+  {
+    id: 76, source: "2026",
+    case: "Misma paciente con vitíligo y macrocitosis severa.",
+    question: "¿Cuál es el diagnóstico presuntivo más probable?",
+    options: ["Síndrome mielodisplásico", "Anemia ferropénica encubierta", "Anemia perniciosa", "Leucemia mieloide aguda"],
+    answer: 2,
+    feedback: "Anemia perniciosa: mujer adulta mayor, vitíligo (ambas autoinmunes — la perniciosa tiene anticuerpos contra células parietales o factor intrínseco, el vitíligo contra melanocitos), VCM muy elevado (126), pancitopenia, LDH altísima (por morte intramedular de megaloblastos), ictericia leve. La conexión vitíligo-perniciosa está bien establecida: ambas son enfermedades autoinmunes órgano-específicas que frecuentemente coexisten."
+  },
+  {
+    id: 77, source: "2026",
+    case: "Anemia perniciosa diagnosticada.",
+    question: "¿Cómo se encontraría la producción reticulocitaria?",
+    options: ["Elevada por hemólisis compensatoria", "Normal por compensación medular adecuada", "Baja o inapropiadamente normal", "Muy elevada con reticulocitosis severa"],
+    answer: 2,
+    feedback: "La anemia megaloblástica/perniciosa es una anemia ARREGENERATIVA: los reticulocitos están bajos o inapropiadamente normales a pesar de la anemia severa. ¿Por qué? Porque los precursores eritroides (megaloblastos) no pueden dividirse correctamente por el defecto en síntesis de DNA, y mueren dentro de la médula ósea (eritropoyesis ineficaz) antes de madurar. LDH muy elevada refleja esta muerte intramedular masiva."
+  },
+  {
+    id: 78, source: "2026",
+    case: "Paciente de 24 años con síndrome anémico, sin organomegalias. VCM 72 fL.",
+    question: "¿Qué tipo de anemia es?",
+    options: ["Anemia normocítica normocrómica", "Anemia macrocítica", "Anemia microcítica", "Pancitopenia"],
+    answer: 2,
+    feedback: "VCM 72 fL está por debajo de 80 fL → anemia MICROCÍTICA. Las causas principales de anemia microcítica son: (1) Deficiencia de hierro — la más común; (2) Talasemias; (3) Anemia sideroblástica; (4) AEC (que puede ser micro o normo). El paso siguiente es distinguirlas con perfil de hierro, ferritina, electroforesis de hemoglobina según el contexto. En mujer de 24 años lo primero a descartar es ferropenia."
+  },
+  {
+    id: 79, source: "2026",
+    question: "¿Cuál afirmación es correcta respecto a las anemias hemolíticas?",
+    options: ["Coombs positivo confirma origen congénito", "Todas las hemolíticas tienen esplenomegalia desde el inicio", "Anemia, ictericia y esplenomegalia justifican la esferocitosis hereditaria", "El VCM siempre está elevado en hemolíticas"],
+    answer: 2,
+    feedback: "La triada anemia + ictericia + esplenomegalia con Coombs NEGATIVO es altamente sugestiva de esferocitosis hereditaria — porque confirma hemólisis activa de origen NO inmune. La ictericia viene de bilirrubina indirecta por hemólisis. La esplenomegalia por fagocitosis crónica en el bazo. El Coombs negativo descarta AHAI. Esta combinación lleva a solicitar prueba de fragilidad osmótica para confirmar. Coombs positivo orienta a AHAI, no a congénita."
+  },
+  {
+    id: 80, source: "2026",
+    question: "¿Cuál condición se puede considerar trombocitopenia secundaria a distribución anormal/secuestro?",
+    options: ["Púrpura trombocitopénica inmune", "Coagulación intravascular diseminada", "Aplasia medular", "Hiperesplenismo"],
+    answer: 3,
+    feedback: "El hiperesplenismo es la causa clásica de trombocitopenia por secuestro: cuando el bazo está muy aumentado (por cualquier causa — cirrosis, linfoma, malaria, etc.), retiene hasta el 90% de las plaquetas circulantes en vez del 30% normal. Las plaquetas están ahí, producidas normalmente, pero 'secuestradas'. Por eso en cirrosis con esplenomegalia hay trombocitopenia — pero si esplenectomías, la plaquetas suben. Distinto de PTI (destrucción) o aplasia (producción disminuida)."
+  },
+  {
+    id: 81, source: "2026",
+    question: "¿Cuál leucemia tiene mayor predilección por infiltrar el SNC?",
+    options: ["Leucemia mieloide crónica", "Leucemia mieloblástica aguda", "Leucemia linfoblástica aguda", "Leucemia linfocítica crónica"],
+    answer: 2,
+    feedback: "La LLA tiene especial tropismo por el SNC — los linfoblastos pueden atravesar la barrera hematoencefálica y colonizar las meninges (leucemia meníngea). Por eso el tratamiento de LLA incluye OBLIGATORIAMENTE profilaxis del SNC con quimioterapia intratecal (metotrexato ± citarabina) y/o radioterapia craneal en casos de alto riesgo. Sin esta profilaxis, la tasa de recaída en SNC es altísima. La LMC raramente infiltra SNC excepto en fase blástica."
+  },
+  {
+    id: 82, source: "2026",
+    case: "Masculino asintomático, Hb 11.1, leucocitos 22,587 (neutrófilos 62%, linfocitos 14%, mielocitos 2%, metamielocitos 2%, basófilos 2%, eosinófilos 2%), plaquetas 614,000.",
+    question: "¿Qué diagnóstico descarta de primera mano?",
+    options: ["Leucemia mieloide crónica", "Mielodisplasia", "Policitemia vera", "Trombocitosis esencial"],
+    answer: 2,
+    feedback: "La Policitemia Vera se descarta porque su criterio diagnóstico principal es el AUMENTO de la masa eritrocitaria (Hb elevada en hombres >16.5g/dL, mujeres >16g/dL). Este paciente tiene Hb 11.1 — más bien anemia leve. La Policitemia Vera produce hipercelularidad de las 3 series, no leucocitosis aislada con anemia. Este cuadro (leucocitosis con células inmaduras, trombocitosis, anemia leve) orienta más a LMC — habría que confirmar con BCR-ABL."
+  },
+  {
+    id: 83, source: "2026",
+    case: "Mismo paciente con leucocitosis y células inmaduras.",
+    question: "¿Cuál es el siguiente paso para llegar al diagnóstico?",
+    options: ["Biopsia de ganglio linfático", "Citometría de flujo para inmunofenotipo", "Determinación del BCR/ABL p210 por PCR", "Aspirado de médula ósea directamente"],
+    answer: 2,
+    feedback: "Leucocitosis masiva con células mieloides inmaduras (mielocitos, metamielocitos, bandas) + trombocitosis + anemia leve = perfil clásico de LMC. La confirmación diagnóstica es demostrar el Cromosoma Filadelfia o el gen de fusión BCR-ABL mediante PCR cuantitativa o FISH en sangre periférica. Es un estudio de sangre — no se necesita biopsia de ganglio. La citometría de flujo ayuda a tipificar blastos en leucemias agudas, pero en LMC la PCR-BCR-ABL es el estudio definitivo."
+  },
+  {
+    id: 84, source: "2026",
+    case: "Paciente asintomática con LMC confirmada.",
+    question: "¿Cuál es el tratamiento de primera línea?",
+    options: ["Trasplante alogénico de médula ósea urgente", "Quimioterapia de inducción con citarabina", "Imatinib", "Observación sin tratamiento"],
+    answer: 2,
+    feedback: "Imatinib es el tratamiento estándar de primera línea para LMC en fase crónica. Inhibe específicamente la tirosina cinasa BCR-ABL, bloqueando la señal de proliferación sin control. Incluso en pacientes asintomáticos se debe iniciar porque la LMC progresa inevitablemente a fase acelerada y luego blástica (similar a leucemia aguda) si no se trata. Los inhibidores de 2ª generación (dasatinib, nilotinib) pueden ser primera línea en pacientes de alto riesgo."
+  },
+  {
+    id: 85, source: "2026",
+    question: "¿En cuál neoplasia, además de LMC, resulta importante buscar el Cromosoma Filadelfia?",
+    options: ["Linfoma de Hodgkin", "Mieloma múltiple", "Leucemia linfoblástica aguda", "Linfoma difuso de células B grandes"],
+    answer: 2,
+    feedback: "El Cromosoma Filadelfia [t(9;22) con BCR-ABL] se encuentra en el 25-30% de las LLA del adulto (y ~5% de niños). Su presencia en LLA es importante porque: (1) confiere peor pronóstico con quimioterapia convencional, (2) hace al paciente candidato a inhibidores de tirosina cinasa (imatinib/dasatinib) en combinación con quimio, y (3) es indicación de trasplante alogénico en remisión. Por eso TODA LLA debe estudiarse para Cr Filadelfia."
+  },
+  {
+    id: 86, source: "2026",
+    question: "¿Cuál es el signo clínico más común de presentación de la LLC?",
+    options: ["Esplenomegalia masiva", "Fiebre persistente", "Adenopatías", "Síndrome anémico severo"],
+    answer: 2,
+    feedback: "Las adenopatías indoloras son el síntoma de presentación más frecuente en LLC — especialmente cervicales y supraclaviculares. Son de consistencia ahulada (parecido a tocar la punta de la nariz), móviles inicialmente, de crecimiento lento en semanas/meses. La esplenomegalia es frecuente pero generalmente asintomática. La anemia severa y la fiebre indican enfermedad avanzada o indicación de tratamiento."
+  },
+  {
+    id: 87, source: "2026",
+    question: "¿Cuál factor indica MAL pronóstico en LLC?",
+    options: ["Linfocitosis estable de 8,000/μL", "Deleción 13q como única anomalía citogenética", "Hemoglobina de 8 g/dL", "Edad de 65 años al diagnóstico"],
+    answer: 2,
+    feedback: "En la estadificación de Rai/Binet, Hb <10g/dL es criterio de estadio avanzado (Rai III, Binet C) e indica indicación de tratamiento. Refleja infiltración medular avanzada que compromete eritropoyesis. La deleción 13q aislada es BUEN pronóstico (supervivencia >133 meses). Linfocitosis estable no es de mal pronóstico si no progresa. La edad per se no es criterio pronóstico en LLC."
+  },
+  {
+    id: 88, source: "2026",
+    case: "Femenina de 34 años con TEP por TVP secundaria a ACOs y tabaquismo. Antecedente de 3 abortos. Sospecha de trombofilia adquirida.",
+    question: "¿Cuál estudio solicitarías?",
+    options: ["Mutación del Factor V Leiden", "Deficiencia de proteína C", "Anticoagulante lúpico", "Mutación de protrombina G20210A"],
+    answer: 2,
+    feedback: "Trombofilia + abortos recurrentes + enfermedad autoinmune (trombofilia adquirida) = Síndrome Antifosfolípido (SAF) hasta demostrar lo contrario. El anticoagulante lúpico es uno de los criterios diagnósticos del SAF (junto con anticardiolipinas y anti-beta2-glicoproteína I). El SAF es la causa más común de trombofilia ADQUIRIDA con abortos recurrentes. Las mutaciones de Factor V Leiden y protrombina son trombofilias CONGÉNITAS."
+  },
+  {
+    id: 89, source: "2026",
+    question: "¿Cuál medicamento está indicado para tromboprofilaxis?",
+    options: ["Warfarina a dosis altas", "Aspirina como única medida", "Heparina de bajo peso molecular", "Rivaroxabán en el embarazo"],
+    answer: 2,
+    feedback: "La heparina de bajo peso molecular (HBPM: enoxaparina, dalteparina) es el estándar de tromboprofilaxis en situaciones de alto riesgo (cirugía, inmovilización, embarazo con trombofilia). Ventajas sobre HNF: dosificación subcutánea una vez al día, no requiere monitoreo de TTPA, menor riesgo de trombocitopenia inducida por heparina (TIH). En embarazo, la warfarina está contraindicada (teratogénica). Los anticoagulantes orales directos (rivaroxabán) tampoco se usan en embarazo."
+  },
+  {
+    id: 90, source: "2026",
+    question: "¿Por cuánto tiempo se mantiene la profilaxis antitrombótica en el puerperio?",
+    options: ["2 semanas después del parto", "Por 6 semanas después del parto o cesárea", "Solo durante la hospitalización", "3 meses después del parto en todos los casos"],
+    answer: 1,
+    feedback: "El puerperio (especialmente las primeras 6 semanas) es un período de alto riesgo trombótico por: hipercoagulabilidad fisiológica del embarazo que tarda en resolverse, daño endotelial durante el parto, inmovilización relativa. En pacientes con factores de riesgo (SAF, trombofilia, TVP previa, obesidad, cesárea), se recomienda HBPM durante 6 semanas posparto. Esto cubre el período de mayor riesgo hasta que la hemostasia vuelve a la normalidad."
+  },
+  {
+    id: 91, source: "2026",
+    case: "Masculino de 71 años con adenomegalias cervicales y axilares bilaterales 4 meses. Esplenomegalia grado 1. Hb 13.1, leucocitos 46,000 (2,200 neutrófilos y 43,800 linfocitos), plaquetas 28,000.",
+    question: "¿Cuál es el diagnóstico más probable?",
+    options: ["Leucemia linfoblástica aguda", "Linfoma no Hodgkin", "Leucemia mieloide crónica", "Leucemia linfocítica crónica"],
+    answer: 3,
+    feedback: "LLC clásica: adulto mayor (71 años), adenomegalias bilaterales indoloras, esplenomegalia, linfocitosis masiva (43,800 linfocitos absolutos >> 5,000 criterio diagnóstico), Hb relativamente conservada, plaquetas algo bajas. La morfología de linfocitos maduros pequeños en frotis completaría el cuadro. LLA es en jóvenes con blastos. LMC tiene mielocitos/metamielocitos. LNH tiene BH más normal con biopsia para diagnóstico."
+  },
+  {
+    id: 92, source: "2026",
+    case: "LLC confirmada por laboratorios. Citometría de flujo complementaria.",
+    question: "¿Qué marcadores esperas encontrar?",
+    options: ["CD20+, CD10+, CD34+", "CD5, CD19, CD23", "CD15+, CD30+, CD45-", "CD25, CD103, CD123"],
+    answer: 1,
+    feedback: "El inmunofenotipo de LLC: CD5+ (marcador de células T en B atípicas), CD19+ (marcador de células B), CD23+ (diferencia de linfoma del manto que es CD23-), con CD20 e IgM débiles. Esta combinación CD5+/CD19+/CD23+ es prácticamente diagnóstica de LLC. CD15+/CD30+ son de células de Reed-Sternberg (Hodgkin). CD25/CD103/CD123 son de leucemia de células peludas."
+  },
+  {
+    id: 93, source: "2026",
+    case: "LLC confirmada. Paciente asintomático con enfermedad temprana (solo linfocitosis y adenomegalias pequeñas).",
+    question: "¿Cuál es el siguiente paso más conveniente?",
+    options: ["Iniciar quimioterapia con FCR inmediatamente", "Referir urgente a trasplante de médula ósea", "Explicar al paciente la naturaleza de la enfermedad y que no requiere tratamiento", "Iniciar rituximab en monoterapia"],
+    answer: 2,
+    feedback: "LLC es una enfermedad de evolución lenta — muchos pacientes viven años sin síntomas ni progresión. En estadios tempranos (Rai 0-II, Binet A-B) sin síntomas B, sin citopenias significativas y sin adenomegalias voluminosas, la estrategia es 'watch and wait' (vigilar sin tratar). Tratar prematuramente no mejora supervivencia y sí aumenta toxicidad. Lo más importante es explicarle al paciente que tener leucemia no significa necesitar quimioterapia de inmediato."
+  },
+  {
+    id: 94, source: "2026",
+    case: "Femenina de 62 años, dolor lumbar 6 meses, palidez. Hb 9, VCM 96, leucocitos y plaquetas normales, creatinina 1.8, albúmina 2, globulina 6, proteínas 8.",
+    question: "¿Cuál es el siguiente paso en el abordaje?",
+    options: ["Biopsia de médula ósea directa", "Inicio empírico de quimioterapia", "Electroforesis de proteínas en suero y estudio de imagen de columna vertebral", "Solo manejo del dolor lumbar con AINES"],
+    answer: 2,
+    feedback: "Dolor óseo + anemia normocítica + hipercalcemia implícita + creatinina elevada + INVERSIÓN A/G (globulinas 6 > albúmina 2) = perfil de MIELOMA MÚLTIPLE. El siguiente paso sistemático es: electroforesis de proteínas (busca pico M en gammaglobulinas) + imagen de columna (busca lesiones líticas). La biopsia de MO viene después para confirmar >10% plasmocitos. No se trata empíricamente sin diagnóstico confirmado."
+  },
+  {
+    id: 95, source: "2026",
+    case: "Misma paciente con Mieloma Múltiple probable.",
+    question: "¿Qué explica el aumento de la creatinina?",
+    options: ["Hipocalcemia", "Anemia severa reduciendo filtrado glomerular", "Precipitación de cadenas ligeras", "Infiltración renal por plasmocitos"],
+    answer: 2,
+    feedback: "El daño renal en Mieloma Múltiple tiene múltiples mecanismos, siendo el más característico la nefropatía por cilindros de cadenas ligeras (proteína de Bence Jones): las cadenas ligeras producidas en exceso por los plasmocitos se filtran por el glomérulo y precipitan en los túbulos renales junto con uromodulina, formando cilindros obstructivos que destruyen el epitelio tubular. Esto es la 'nefropatía del mieloma'. La creatinina elevada es factor de mal pronóstico."
+  },
+  {
+    id: 96, source: "2026",
+    question: "¿Qué es correcto respecto a la inversión de la relación albúmina/globulina?",
+    options: ["Es normal en adultos >60 años", "Solo ocurre en infecciones bacterianas graves", "Es una indicación para realizar electroforesis de proteínas", "Siempre indica cirrosis hepática"],
+    answer: 2,
+    feedback: "Inversión A/G (globulinas > albúmina) es una señal de alarma que indica gammapatía monoclonal hasta no demostrar lo contrario. La electroforesis de proteínas caracterizará si el aumento es monoclonal (pico estrecho y alto = mieloma, macroglobulinemia, otras discrasias) o policlonal (pico amplio = inflamación crónica, hepatopatía, infección). La cirrosis hepática puede invertir la relación por hipoalbuminemia + aumento policlonal, pero la causa más preocupante es siempre el mieloma."
+  },
+  {
+    id: 97, source: "2026",
+    case: "Femenina de 30 años con adenopatías supraclaviculares y en mediastino, fiebre y sudoración nocturna. BH normal. Biopsia: Linfoma de Hodgkin.",
+    question: "¿En qué estadio de Ann Arbor está?",
+    options: ["Estadio IIA", "Estadio IIB", "Estadio IIIB", "Estadio IB"],
+    answer: 1,
+    feedback: "Ann Arbor: I=1 región ganglionar; II=2+ regiones mismo lado diafragma; III=ambos lados; IV=órganos. A=sin síntomas B; B=con síntomas B. Esta paciente tiene: adenopatías supraclaviculares + mediastino (2 regiones, ambas sobre el diafragma) = Estadio II. Tiene fiebre y sudoración nocturna = B. Por lo tanto: Estadio IIB. El mediastino es importante porque es frecuente en esclerosis nodular y puede requerir radioterapia."
+  },
+  {
+    id: 98, source: "2026",
+    question: "¿Cuál es la variedad histológica de Hodgkin de PEOR pronóstico?",
+    options: ["Esclerosis nodular", "Celularidad mixta", "Predominio linfocítico", "Depleción linfocítica"],
+    answer: 3,
+    feedback: "Depleción linfocítica es la variedad más rara (1%) y de peor pronóstico en Linfoma de Hodgkin. Se caracteriza por pocas células linfoides y muchas células de Reed-Sternberg, indicando que el sistema inmune ya no puede controlar el tumor. Predominio linfocítico es el de MEJOR pronóstico (muchos linfocitos 'vigilando'). La esclerosis nodular es la más frecuente (70%). Celularidad mixta es frecuente en niños y VIH (10%)."
+  },
+  {
+    id: 99, source: "2026",
+    question: "¿Cuáles son los síntomas B del Linfoma de Hodgkin?",
+    options: ["Dolor óseo, fatiga y pérdida de peso", "Fiebre, pérdida de peso y diaforesis nocturna", "Prurito, adenopatías y sudoración", "Fiebre, ictericia y hepatomegalia"],
+    answer: 1,
+    feedback: "Los Síntomas B son criterios específicos y deben cumplir estas definiciones precisas: (1) FIEBRE >38°C sin causa infecciosa evidente; (2) PÉRDIDA DE PESO >10% del peso corporal en los últimos 6 meses; (3) DIAFORESIS NOCTURNA profusa. Su presencia indica enfermedad diseminada o avanzada y empeora el pronóstico (de estadio A a B). El prurito y el dolor con alcohol son síntomas específicos del Hodgkin pero NO forman parte de los síntomas B oficiales."
+  },
+  {
+    id: 100, source: "2026",
+    case: "Niña de 6 años, moretones sin razón hace 3 días, sangrado nasal. Cuadro viral hace 1 semana. Fatiga y dolor en piernas. Sin adenomegalias. Plaquetas 23,000.",
+    question: "¿Cuál es el mecanismo fisiopatológico más común de la PTI en pediátricos?",
+    options: ["Disminución de la producción plaquetaria en médula ósea", "Secuestro esplénico de plaquetas por hiperesplenismo", "Destrucción plaquetaria periférica mediada por autoanticuerpos IgG", "Consumo de plaquetas por microtrombos intravasculares"],
+    answer: 2,
+    feedback: "En PTI pediátrica, lo más frecuente es la teoría del espectador inocente: el virus reciente genera inmunocomplejos que se fijan a las plaquetas, o anticuerpos que reaccionan cruzado con antígenos plaquetarios. Los autoanticuerpos IgG se unen a las glicoproteínas de la superficie plaquetaria (GPIIb/GPIIIa principalmente), opsonizando las plaquetas para fagocitosis en el bazo. El antecedente viral en el 80% de los niños con PTI apoya este mecanismo."
+  },
+  {
+    id: 101, source: "2026",
+    case: "Misma niña con PTI (plaquetas 23,000, sin sangrado mayor).",
+    question: "¿Cuál es la recomendación terapéutica más adecuada?",
+    options: ["Corticosteroides inmediatamente", "Inmunoglobulina IV urgente", "Esplenectomía temprana", "Observación y manejo expectante"],
+    answer: 3,
+    feedback: "En PTI pediátrica con plaquetas >10,000-20,000 y sin sangrado mayor activo, el manejo es OBSERVACIÓN (watch and wait). ¿Por qué? El 80-90% de los niños resuelve espontáneamente en semanas a meses. Los esteroides y IGIV aumentan rápido las plaquetas pero no cambian el desenlace a largo plazo ni acortan la duración. Solo se trata activamente si hay sangrado significativo (<10,000 plaquetas con sintomatología), sangrado mucoso activo, o cirugía necesaria."
+  },
+  {
+    id: 102, source: "2026",
+    case: "Misma niña con PTI.",
+    question: "¿Cuál hallazgo te haría ampliar tu abanico de sospecha para otras condiciones?",
+    options: ["Petequias en extremidades", "Plaquetas de 15,000", "Linfadenopatías y hepatoesplenomegalia", "Antecedente de infección viral reciente"],
+    answer: 2,
+    feedback: "En PTI verdadera, la trombocitopenia es AISLADA — solo afecta las plaquetas. Hb y leucocitos normales. Sin adenomegalias ni hepatoesplenomegalia. Si aparecen linfadenopatías generalizadas o esplenomegalia significativa, hay que ampliar el diferencial urgentemente hacia: leucemia (especialmente LLA), linfoma, lupus eritematoso sistémico, o infección sistémica (EBV, CMV). Estos hallazgos indican que no es PTI simple — requiere aspirado de MO."
+  },
+  {
+    id: 103, source: "2026",
+    question: "¿Cuál signo esperarías en un paciente con Hb de 9 g/dL?",
+    options: ["Lipotimia en reposo", "Taquicardia al realizar esfuerzo", "Angina inestable sin esfuerzo", "Edema pulmonar"],
+    answer: 1,
+    feedback: "Hb de 9 g/dL es anemia moderada. Los síntomas dependen del grado y la velocidad de instauración. Con Hb 9, el paciente puede estar asintomático en reposo (compensación cardiovascular) pero al hacer esfuerzo, el corazón no puede aumentar suficientemente el gasto cardíaco para compensar la menor capacidad de transporte de O₂ → taquicardia de esfuerzo, disnea, palpitaciones. La lipotimia en reposo y el edema pulmonar son de anemias más severas o agudas."
+  },
+  {
+    id: 104, source: "2026",
+    question: "¿Cuál leucemia se halla más frecuentemente asociada a sangrados?",
+    options: ["Leucemia linfoblástica aguda", "Leucemia linfocítica crónica", "Leucemia mieloide crónica", "Leucemia promielocítica aguda (LMA M3)"],
+    answer: 3,
+    feedback: "La LMA M3 (Promielocítica) es la leucemia más asociada a sangrado masivo por CID. Los promielocitos neoplásicos están repletos de gránulos con factores procoagulantes (factor tisular, proteínas procoagulantes, elastasa). Al lisarse estas células espontáneamente o con quimioterapia, liberan todo al torrente sanguíneo, activando la cascada de coagulación masivamente → CID → consumo de factores y plaquetas → hemorragia paradójica. Es la emergencia más temida en leucemias agudas."
+  },
+  {
+    id: 105, source: "2026",
+    case: "Niño de 6 años con dolor óseo, anemia, leucocitos 55,000, plaquetas 20,000, 90% blastos.",
+    question: "¿Cuál es el diagnóstico más probable?",
+    options: ["Leucemia mieloide aguda M3", "Leucemia mieloide crónica", "Leucemia linfoblástica aguda", "Síndrome mielodisplásico"],
+    answer: 2,
+    feedback: "LLA: niño de 6 años (dentro del pico pediátrico de 2-4 años, pero aún en rango), pancitopenia, 90% blastos (>20% = leucemia aguda), leucocitosis. El dolor óseo es más frecuente en LLA que en LMA (el dolor por infiltración de periostio y expansión medular). LMA en niños es <15% de las leucemias pediátricas — LLA es mucho más común. LMC tiene células maduras, no 90% blastos. SMD no da 90% blastos (eso ya es LMA por definición)."
+  },
+  {
+    id: 106, source: "2026",
+    case: "Masculino de 24 años con dolor abdominal, esplenomegalia y leucocitosis con blastos.",
+    question: "¿Qué estudio solicitarías para confirmar el tipo de leucemia?",
+    options: ["Electroforesis de hemoglobina", "PCR para BCR-ABL", "Citometría de flujo", "Biopsia de ganglio linfático"],
+    answer: 2,
+    feedback: "Ante blastos en sangre, la citometría de flujo es el estudio de elección para determinar el LINAJE (mieloide vs linfoide) y el subtipo inmunológico de la leucemia. Los blastos mieloides tienen marcadores como CD13, CD33, CD117, MPO. Los linfoblastos B tienen CD19, CD10, CD22. Los T tienen CD3, CD7. Esta información es indispensable para elegir el protocolo de quimioterapia correcto — no es lo mismo tratar LLA que LMA."
+  },
+  {
+    id: 107, source: "2026",
+    case: "Masculino de 30 años, anemia severa + gingivorragia y sangrado, blastos, leucos 1,514, neutrófilos ausentes, plaquetas 19,000, células con múltiples bastones de Auer y núcleos hendidos.",
+    question: "¿Qué tipo de leucemia es?",
+    options: ["Leucemia linfoblástica aguda", "Leucemia mieloblástica aguda", "Leucemia mieloide crónica en fase blástica", "Leucemia linfocítica crónica"],
+    answer: 1,
+    feedback: "Bastones de Auer múltiples ('haces de Auer') + núcleos hendidos + pancitopenia severa = LMA M3 (Promielocítica). Los bastones de Auer son EXCLUSIVOS de blastos mieloides — automáticamente excluyen LLA y LLC. Los haces de Auer (múltiples bastones en un solo promielocito) son específicos de M3. La neutropenia severa (ausente) + plaquetas 19,000 indica infiltración masiva que desplaza eritropoyesis normal — urgencia diagnóstica y terapéutica."
+  },
+  {
+    id: 108, source: "2026",
+    case: "LMA con bastones de Auer, translocación implícita.",
+    question: "Según la clasificación FAB, ¿cómo se clasificaría?",
+    options: ["M1 — mieloblástica sin maduración", "M2 — mieloblástica con maduración", "M3 — promielocítica", "M4 — mielomonocítica"],
+    answer: 2,
+    feedback: "FAB M3 = Leucemia Promielocítica Aguda. Sus características son: promielocitos con granulación abundante (gránulos azurófilos visibles), bastones de Auer múltiples ('fagots' o haces de Auer), translocación t(15;17) con gen PML-RARα. Es la más común en México y la que más se cura actualmente (ATRA + arsénico alcanza remisiones completas en >90%). El riesgo principal sigue siendo la CID temprana que puede matar antes de que el tratamiento haga efecto."
+  },
+  {
+    id: 109, source: "2026",
+    case: "LMA M3 (Promielocítica).",
+    question: "¿Cuál complicación hay que atender urgentemente?",
+    options: ["Síndrome de hiperviscosidad", "Coagulación intravascular diseminada (CID)", "Hemoglobinuria paroxística nocturna", "Síndrome de lisis tumoral tardío"],
+    answer: 1,
+    feedback: "CID es la complicación más temida y urgente de la LMA M3. Los promielocitos liberan tromboplastina tisular y otras sustancias procoagulantes que desencadenan activación masiva de la coagulación → trombosis microvascular → consumo de factores, plaquetas y fibrinógeno → hemorragia paradójica fulminante. Paradójicamente: iniciar tratamiento (ATRA) antes también puede empeorar transitoriamente la CID. La monitorización y corrección de coagulopatía es paralela al inicio de ATRA."
+  },
+  {
+    id: 110, source: "2026",
+    question: "En un paciente con alteración de la vía CLÁSICA COMPARTIDA de la coagulación, ¿cómo estarán los tiempos?",
+    options: ["Solo TTP prolongado", "Solo TP prolongado", "TP y TTP prolongados", "Ambos normales con tiempo de sangrado alterado"],
+    answer: 2,
+    feedback: "Recordatorio de las vías: TP mide vía extrínseca + COMÚN (FVII → FX → FV → FII → FI). TTP mide vía intrínseca + COMÚN (XII, XI, IX, VIII → FX → FV → FII → FI). Los factores COMUNES son X, V, II (protrombina) y I (fibrinógeno). Si el defecto está en la vía común (FX, FV, FII, FI), AMBOS tiempos se prolongan. Esto ocurre en CID (consumo de todos los factores), hepatopatía grave (producción reducida de múltiples factores), y deficiencia severa de vitamina K."
+  }
+];
+
+// State
+let answers = {};
+let currentFilter = 'all';
+
+function getFilteredQuestions() {
+  return QUESTIONS.filter(q => {
+    if (currentFilter === 'all') return true;
+    if (currentFilter === '2024') return q.source === '2024';
+    if (currentFilter === '2026') return q.source === '2026';
+    if (currentFilter === 'banco') return q.source === 'banco';
+    if (currentFilter === 'unanswered') return answers[q.id] === undefined;
+    if (currentFilter === 'wrong') return answers[q.id] && answers[q.id].correct === false;
+    return true;
+  });
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  renderQuestions();
+}
+
+function resetAll() {
+  if (!confirm('¿Reiniciar todas las respuestas?')) return;
+  answers = {};
+  renderQuestions();
+  updateScoreboard();
+}
+
+function getSourceTag(source) {
+  if (source === '2024') return '<span class="q-tag tag-2024">Ordinario 2024</span>';
+  if (source === '2026') return '<span class="q-tag tag-2026">Ordinario 2026</span>';
+  return '<span class="q-tag tag-banco">Banco General</span>';
+}
+
+function renderQuestions() {
+  const container = document.getElementById('questions-container');
+  const filtered = getFilteredQuestions();
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="big">∅</div><p>No hay preguntas en este filtro</p></div>';
+    return;
+  }
+
+  const letters = ['A', 'B', 'C', 'D'];
+
+  container.innerHTML = filtered.map(q => {
+    const ans = answers[q.id];
+    const isAnswered = ans !== undefined;
+    const cardClass = isAnswered ? (ans.correct ? 'answered-correct' : 'answered-wrong') : '';
+
+    const optionsHTML = q.options.map((opt, i) => {
+      let cls = '';
+      if (isAnswered) {
+        if (i === q.answer) cls = 'correct';
+        else if (i === ans.chosen && !ans.correct) cls = 'wrong';
+        else cls = 'neutral-disabled';
+      }
+      return `<button class="option-btn ${cls}" onclick="answer(${q.id}, ${i})" ${isAnswered ? 'disabled' : ''}>
+        <span class="opt-letter">${letters[i]}</span>
+        <span>${opt}</span>
+      </button>`;
+    }).join('');
+
+    const feedbackClass = isAnswered ? (ans.correct ? 'correct-fb show' : 'wrong-fb show') : '';
+    const feedbackTitle = isAnswered ? (ans.correct ? '✓ Correcto' : '✗ Incorrecto') : '';
+    const correctAnsText = !ans?.correct && isAnswered ? `<div class="feedback-correct-ans">Respuesta correcta: ${letters[q.answer]}. ${q.options[q.answer]}</div>` : '';
+
+    return `<div class="question-card ${cardClass}" id="card-${q.id}">
+      <div class="question-header">
+        <span class="q-num">Preg. ${q.id}</span>
+        ${getSourceTag(q.source)}
+      </div>
+      ${q.case ? `<div class="case-box">${q.case}</div>` : ''}
+      <div class="q-text">${q.question}</div>
+      <div class="options">${optionsHTML}</div>
+      <div class="feedback ${feedbackClass}" id="fb-${q.id}">
+        <div class="feedback-title">${feedbackTitle}</div>
+        ${correctAnsText}
+        ${isAnswered ? q.feedback : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function answer(qId, chosen) {
+  const q = QUESTIONS.find(x => x.id === qId);
+  if (!q || answers[qId] !== undefined) return;
+
+  const correct = chosen === q.answer;
+  answers[qId] = { chosen, correct };
+
+  // Update card
+  const card = document.getElementById(`card-${qId}`);
+  card.classList.add(correct ? 'answered-correct' : 'answered-wrong');
+
+  // Update buttons
+  const btns = card.querySelectorAll('.option-btn');
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer) btn.classList.add('correct');
+    else if (i === chosen && !correct) btn.classList.add('wrong');
+    else btn.classList.add('neutral-disabled');
+  });
+
+  // Show feedback
+  const fb = document.getElementById(`fb-${qId}`);
+  const letters = ['A', 'B', 'C', 'D'];
+  fb.className = `feedback ${correct ? 'correct-fb' : 'wrong-fb'} show`;
+  fb.innerHTML = `
+    <div class="feedback-title">${correct ? '✓ Correcto' : '✗ Incorrecto'}</div>
+    ${!correct ? `<div class="feedback-correct-ans">Respuesta correcta: ${letters[q.answer]}. ${q.options[q.answer]}</div>` : ''}
+    ${q.feedback}
+  `;
+
+  updateScoreboard();
+}
+
+function updateScoreboard() {
+  const answered = Object.values(answers);
+  const correct = answered.filter(a => a.correct).length;
+  const wrong = answered.filter(a => !a.correct).length;
+  const total = answered.length;
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+  document.getElementById('score-correct').textContent = correct;
+  document.getElementById('score-wrong').textContent = wrong;
+  document.getElementById('score-total').textContent = total;
+
+  const progressPct = (total / QUESTIONS.length) * 100;
+  document.getElementById('progress-fill').style.width = progressPct + '%';
+
+  document.getElementById('summary-label').textContent = `${total} / ${QUESTIONS.length} respondidas`;
+  document.getElementById('summary-bar').style.width = (total > 0 ? (correct / total) * 100 : 0) + '%';
+  document.getElementById('pct-text').textContent = total > 0 ? pct + '%' : '—';
+}
+
+// Init
+renderQuestions();
+updateScoreboard();
+</script>
+</body>
+</html>
